@@ -6,9 +6,17 @@ struct AppRelease: Decodable, Identifiable {
     let notes: String
     let ipaUrl: String?
     let ipaSize: Int64?
+    let ipaName: String?
+    let sha256SumsUrl: String?
     let htmlUrl: String
 
     var version: String { tag }
+
+    /// CI 版本方案 tag 为 v2.0.<构建号>，第三段即构建号（见 UpdateVersion）。
+    var buildNumber: Int? {
+        let parts = UpdateVersion.components(of: tag)
+        return parts.count >= 3 ? parts[2] : nil
+    }
 
     enum CodingKeys: String, CodingKey {
         case tag = "tag_name"
@@ -39,6 +47,8 @@ struct AppRelease: Decodable, Identifiable {
         let ipaAsset = assets?.first(where: { $0.name.hasSuffix(".ipa") })
         ipaUrl = ipaAsset?.url
         ipaSize = ipaAsset?.size
+        ipaName = ipaAsset?.name
+        sha256SumsUrl = assets?.first(where: { $0.name.uppercased() == "SHA256SUMS" })?.url
     }
 }
 

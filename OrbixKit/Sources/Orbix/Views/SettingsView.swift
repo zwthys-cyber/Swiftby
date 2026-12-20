@@ -45,6 +45,7 @@ struct SettingsView: View {
     @State private var isCheckingUpdate = false
     @State private var isDownloading = false
     @State private var downloadProgress: Double = 0
+    @State private var downloadError: String?
 
     @EnvironmentObject private var appLock: AppLockService
 
@@ -112,6 +113,13 @@ struct SettingsView: View {
             }
             .listStyle(.insetGrouped)
             .navigationTitle(OrbixStrings.navSettings)
+            .alert(String(localized: "下载更新失败", comment: "Update download failed"),
+                   isPresented: Binding(get: { downloadError != nil },
+                                        set: { if !$0 { downloadError = nil } })) {
+                Button(String(localized: "好", comment: "OK"), role: .cancel) {}
+            } message: {
+                Text(downloadError ?? "")
+            }
             .onAppear { loadInfo() }
             .onChange(of: isActive) { _, active in
                 if active { loadInfo() }
@@ -257,7 +265,7 @@ struct SettingsView: View {
     private var updateStatusDetail: String? {
         if isCheckingUpdate { return nil }
         if updateCheck?.latest != nil { return nil }
-        if updateCheck?.error != nil { return nil }
+        if let error = updateCheck?.error { return error }
         if updateCheck != nil { return OrbixStrings.msgUpToDate }
         return nil
     }
@@ -382,7 +390,10 @@ struct SettingsView: View {
                     shareIpa(url)
                 }
             } catch {
-                await MainActor.run { isDownloading = false }
+                await MainActor.run {
+                    isDownloading = false
+                    downloadError = error.localizedDescription
+                }
             }
         }
     }
