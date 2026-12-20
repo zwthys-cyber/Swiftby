@@ -15,7 +15,6 @@ struct SettingsView: View {
     @State private var serverHttps: Bool = false
 
     @State private var radarrStatus: IntegrationStatus = .notConfigured
-    @State private var subtitleStatus: IntegrationStatus = .notConfigured
 
     private enum IntegrationStatus: Equatable {
         case notConfigured
@@ -76,26 +75,6 @@ struct SettingsView: View {
                         }
                     }
 
-                    NavigationLink {
-                        SubtitleSettingsView()
-                    } label: {
-                        HStack {
-                            Label {
-                                Text(String(localized: "字幕服务", comment: "Subtitle service"))
-                            } icon: {
-                                Image(systemName: "captions.bubble")
-                                    .foregroundStyle(.purple)
-                            }
-                            Spacer()
-                            HStack(spacing: 5) {
-                                Circle()
-                                    .fill(subtitleStatus.color)
-                                    .frame(width: 8, height: 8)
-                                Text(subtitleStatus.label)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
                 }
 
                 if appLock.isDeviceSupported {
@@ -337,17 +316,11 @@ struct SettingsView: View {
         appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
         buildNumber = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0"
         let radarr = RadarrConfig.load()
-        let subtitle = SubtitleServiceConfig.load()
         radarrStatus = radarr.isConfigured ? .checking : .notConfigured
-        subtitleStatus = subtitle.isConfigured ? .checking : .notConfigured
         Task {
             if radarr.isConfigured {
                 let ok = (try? await RadarrApi.shared.systemStatus(config: radarr)) != nil
                 await MainActor.run { radarrStatus = ok ? .connected : .failed }
-            }
-            if subtitle.isConfigured {
-                let ok = (try? await SubtitleServerApi.shared.testConnection(config: subtitle)) != nil
-                await MainActor.run { subtitleStatus = ok ? .connected : .failed }
             }
         }
 

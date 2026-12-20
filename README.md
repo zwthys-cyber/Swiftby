@@ -7,8 +7,7 @@
 1. 在 [GitHub Actions](https://github.com/zwthys-cyber/Swiftby/actions/workflows/ci.yml) 选择对应分支和提交。请确认模拟器测试和归档两个任务都通过。下载 Swiftby-Orbix-iPhone，解压并按 SHA256SUMS 核对 IPA。使用自己的签名配置签名安装。最低 iOS 18.6。
 2. 打开 Swiftby，使用 Jellyfin 服务器地址和普通播放账号登录。原生搜索和媒体库只查询当前账号可见的内容。
 3. 进入「发现」，点齿轮配置 Radarr 地址、端口、HTTPS 和 API Key。浏览排行榜或点放大镜搜索电影。无需先登录 qBittorrent。
-4. 进入「下载」，添加 qBittorrent Web UI 地址和登录凭据。可查看任务与统计、搜索资源、切换服务器，并在「设置」中配置字幕服务和 Face ID。
-5. [字幕服务](https://github.com/zwthys-cyber/box/tree/f67fb6d0698c19e488d2d53b19d85fa17970c8af/server/subtitle) 需要独立部署。整合版只包含其客户端。请仅处理有权访问的内容。
+4. 进入「下载」，添加 qBittorrent Web UI 地址和登录凭据。可查看任务与统计、搜索资源、切换服务器，并在「设置」中配置 Face ID。
 
 ## 搜索、入库和播放
 
@@ -21,7 +20,7 @@
 - 整合包使用 `com.swiftby.player`，可能覆盖同包标识的旧版 Swiftby。与原版 Swiftfin 和 Orbix 分开保存配置，不会自动导入原 App 的钥匙串。
 - Radarr 和 qBittorrent 使用设备上的独立配置。它们由整台设备共享，切换 Jellyfin 用户不会切换下载服务账号。请在个人设备上使用并开启应用锁。
 - 使用可信 HTTPS 地址。不要公开 API Key、服务器密码或含凭据的日志。下载、删除和移除影片会实际操作服务端，请核对确认框。
-- 在 GitHub 托管运行器执行模拟器测试和 IPA 构建，不需要在媒体服务器上安装 Xcode。模拟数据测试不等于已完成真机、真实下载或字幕服务联调。
+- 在 GitHub 托管运行器执行模拟器测试和 IPA 构建，不需要在媒体服务器上安装 Xcode。模拟数据测试不等于已完成真机或真实下载联调。
 
 ## 源码
 

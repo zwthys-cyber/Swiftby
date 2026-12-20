@@ -73,8 +73,6 @@ final class NetworkRegressionTests: XCTestCase {
                                   username: "admin", password: "", https: false)
         XCTAssertEqual(server.url, "http://nas.local:8081")
         XCTAssertEqual(QBitApi.buildUrl(host: server.host, port: 8081, https: false), server.url)
-        XCTAssertEqual(SubtitleServiceConfig(host: "https://nas.local:99/", port: 8788, https: true, apiKey: "key").baseURL,
-                       "https://nas.local:8788")
     }
 
     func testReleaseRejectionReasonIsDecoded() throws {

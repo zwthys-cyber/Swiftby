@@ -226,7 +226,6 @@ enum OrbixStrings {
     static let miscBuiltInSearch = String(localized: "内置搜索", comment: "Built-in search")
     static let miscAddModeLink = String(localized: "链接", comment: "Link")
     static let miscAddModeFile = String(localized: "文件", comment: "File")
-    static let miscOriginalJP = String(localized: "原文（日文）", comment: "Original (Japanese)")
     static let miscCode = String(localized: "番号", comment: "Code")
     static let miscPageLink = String(localized: "页面链接", comment: "Page link")
     static let miscBatch = String(localized: "批量", comment: "Batch")

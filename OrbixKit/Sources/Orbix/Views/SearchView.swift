@@ -17,12 +17,6 @@ struct SearchView: View {
     @State private var hasMorePages = true
     @State private var showingBookmarks = false
     @State private var lastLoadTime: Date = .distantPast
-    @State private var translatingCode: String?
-    @State private var translatedText: String?
-    @State private var showTranslation = false
-    @State private var exportedFileURL: URL?
-    @State private var showExportSheet = false
-    @State private var showVideoSubtitle = false
     @State private var showAddedToast = false
     @State private var showAddFailedToast = false
 
@@ -74,22 +68,6 @@ struct SearchView: View {
                 if !imgs.isEmpty {
                     MediaViewer(images: imgs, initialIndex: mediaViewerIndex)
                 }
-            }
-            .alert(String(localized: "翻译结果", comment: ""), isPresented: $showTranslation) {
-                Button(OrbixStrings.btnDone) {}
-                Button(String(localized: "导出字幕 (.srt)", comment: "")) {
-                    exportSRT()
-                }
-            } message: {
-                Text(translatedText ?? "")
-            }
-            .sheet(isPresented: $showExportSheet) {
-                if let url = exportedFileURL {
-                    ShareSheet(activityItems: [url])
-                }
-            }
-            .sheet(isPresented: $showVideoSubtitle) {
-                VideoSubtitleView()
             }
             .toast(isPresented: $showAddedToast, type: .success, message: String(localized: "已添加到下载队列", comment: "Added to download queue"))
             .toast(isPresented: $showAddFailedToast, type: .error, message: String(localized: "添加失败", comment: "Add failed"))
@@ -223,8 +201,6 @@ struct SearchView: View {
                 Label(bookmarks.contains(torrent.code) ? OrbixStrings.miscUnbookmark : OrbixStrings.miscBookmark,
                       systemImage: bookmarks.contains(torrent.code) ? "heart.fill" : "heart")
             }
-            Button { translateCard(torrent) } label: { Label(String(localized: "一键翻译", comment: ""), systemImage: "translate") }
-            Button { showVideoSubtitle = true } label: { Label(String(localized: "提取字幕", comment: ""), systemImage: "waveform") }
             Button { UIPasteboard.general.string = torrent.magnet } label: { Label(OrbixStrings.btnCopyMagnet, systemImage: "doc.on.doc") }
         }
     }
@@ -370,47 +346,10 @@ struct SearchView: View {
         }
     }
 
-    private func exportSRT() {
-        guard let text = translatedText, !text.isEmpty else { return }
-        let srt = "1\n00:00:00,000 --> 10:00:00,000\n\(text)\n"
-        let fileName = "translation.srt"
-        let tempDir = FileManager.default.temporaryDirectory
-        let fileURL = tempDir.appendingPathComponent(fileName)
-        do {
-            try srt.write(to: fileURL, atomically: true, encoding: .utf8)
-            exportedFileURL = fileURL
-            showExportSheet = true
-        } catch {}
-    }
-
     private func toggleBookmark(_ torrent: ScrapedTorrent) {
         if bookmarks.contains(torrent.code) { bookmarks.remove(torrent.code) }
         else { bookmarks.insert(torrent.code) }
         saveBookmarks()
-    }
-
-    private func translateCard(_ torrent: ScrapedTorrent) {
-        guard translatingCode == nil else { return }
-        let sourceText = [torrent.title, torrent.description].compactMap { $0 }.filter { !$0.isEmpty }.first
-        guard let text = sourceText else { return }
-
-        translatingCode = torrent.code
-        AppHaptics.medium()
-        Task {
-            do {
-                let result = try await DeepSeekTranslateService.shared.translateToChinese(text)
-                await MainActor.run {
-                    translatingCode = nil
-                    translatedText = result
-                    showTranslation = true
-                    AppHaptics.success()
-                }
-            } catch {
-                await MainActor.run {
-                    translatingCode = nil
-                }
-            }
-        }
     }
 
     private func loadBookmarks() {

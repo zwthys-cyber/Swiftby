@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// qBittorrent 添加/编辑服务器（主流式）：实例状态卡 + 完整地址 + 账号，
-/// 保存时先验证连接，成功才落盘。与 Radarr / 字幕服务设置同一套设计。
+/// 保存时先验证连接，成功才落盘。与 Radarr 设置同一套设计。
 struct LoginView: View {
     @Environment(\.dismiss) private var dismiss
 

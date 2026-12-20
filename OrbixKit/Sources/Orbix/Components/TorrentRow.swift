@@ -5,9 +5,6 @@ import SwiftUI
 struct TorrentRow: View {
     let torrent: TorrentInfo
     @ObservedObject private var posters = MoviePosterStore.shared
-    @ObservedObject private var subtitleBadges = SubtitleBadgeStore.shared
-
-    private var hasSubtitle: Bool { subtitleBadges.hashes.contains(torrent.hash) }
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -20,7 +17,7 @@ struct TorrentRow: View {
 
                 metadataLine
 
-                if torrent.addedOn > 0 || (torrent.isCompleted && torrent.completionOn > 0) || hasSubtitle {
+                if torrent.addedOn > 0 || (torrent.isCompleted && torrent.completionOn > 0) {
                     timeLine
                 }
 
@@ -42,10 +39,6 @@ struct TorrentRow: View {
                             .foregroundStyle(.secondary)
                     }
                     .accessibilityHidden(true)
-                }
-
-                if let subtitleJob = subtitleBadges.activeJobs[torrent.hash] {
-                    subtitleProgressLine(subtitleJob)
                 }
             }
 
@@ -115,28 +108,6 @@ struct TorrentRow: View {
         .lineLimit(1)
     }
 
-    private func subtitleProgressLine(_ job: SubtitleJob) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: "captions.bubble")
-                .font(.system(size: 9, weight: .medium))
-
-            Text(job.stageTitle)
-                .font(.caption2.weight(.medium))
-                .lineLimit(1)
-                .fixedSize()
-
-            ProgressView(value: job.overallProgress)
-                .tint(.purple)
-
-            Text("\(Int(job.overallProgress * 100))%")
-                .font(.caption2.weight(.medium))
-                .monospacedDigit()
-        }
-        .foregroundStyle(.purple)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(String(format: String(localized: "字幕翻译中，%@，%d%%", comment: "Subtitle translating"), job.stageTitle, Int(job.overallProgress * 100)))
-    }
-
     private var timeLine: some View {
         HStack(spacing: 10) {
             if torrent.addedOn > 0 {
@@ -155,14 +126,6 @@ struct TorrentRow: View {
                 }
             }
 
-            if hasSubtitle {
-                HStack(spacing: 3) {
-                    Image(systemName: "captions.bubble.fill")
-                        .font(.system(size: 9, weight: .medium))
-                    Text(String(localized: "已翻译字幕", comment: "Subtitle translated"))
-                }
-                .foregroundStyle(.purple)
-            }
         }
         .font(.caption2)
         .foregroundStyle(.tertiary)

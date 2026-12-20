@@ -5,7 +5,6 @@ struct TorrentDetailSheet: View {
     @Binding var bookmarks: Set<String>
     let onChanged: () -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var translatedDescription: String?
     @State private var showMediaViewer = false
     @State private var showAddedToast = false
     @State private var showAddFailedToast = false
@@ -25,7 +24,7 @@ struct TorrentDetailSheet: View {
 
                 actionSection
 
-                if let desc = translatedDescription ?? torrent.description {
+                if let desc = torrent.description {
                     descriptionSection(desc)
                 }
 
@@ -48,7 +47,6 @@ struct TorrentDetailSheet: View {
         }
         .toast(isPresented: $showAddedToast, type: .success, message: String(localized: "已添加到下载队列", comment: "Added to download queue"))
         .toast(isPresented: $showAddFailedToast, type: .error, message: String(localized: "添加失败", comment: "Add failed"))
-        .onAppear { translate() }
         .fullScreenCover(isPresented: $showMediaViewer) {
             if let thumb = torrent.thumbnail {
                 MediaViewer(images: [thumb], initialIndex: 0)
@@ -178,18 +176,6 @@ struct TorrentDetailSheet: View {
                 .foregroundStyle(.secondary)
                 .textSelection(.enabled)
 
-            if translatedDescription != nil, let raw = torrent.description {
-                VStack(alignment: .leading, spacing: 6) {
-                    Label(OrbixStrings.miscOriginalJP, systemImage: "textformat")
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
-
-                    Text(raw)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
-                }
-            }
         }
     }
 
@@ -254,14 +240,6 @@ struct TorrentDetailSheet: View {
         if bookmarks.contains(torrent.code) { bookmarks.remove(torrent.code) }
         else { bookmarks.insert(torrent.code) }
         onChanged()
-    }
-
-    private func translate() {
-        guard let desc = torrent.description, !desc.isEmpty else { return }
-        Task {
-            let translated = try? await DeepSeekTranslateService.shared.translateToChinese(desc)
-            await MainActor.run { translatedDescription = translated }
-        }
     }
 
     private func downloadTorrent(_ urlStr: String) {
