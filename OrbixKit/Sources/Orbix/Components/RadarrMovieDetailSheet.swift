@@ -399,7 +399,14 @@ struct RadarrMovieDetailSheet: View {
                     releaseError = nil
                     releases = result.releases
                         .filter { $0.isTorrent && $0.indexerId != nil }
-                        .sorted { ($0.seeders ?? 0) > ($1.seeders ?? 0) }
+                        .sorted {
+                            // Approved releases first; rejected ones (yellow
+                            // warnings) below, each group by seeders.
+                            let lhsRejected = $0.rejected == true
+                            let rhsRejected = $1.rejected == true
+                            if lhsRejected != rhsRejected { return !lhsRejected }
+                            return ($0.seeders ?? 0) > ($1.seeders ?? 0)
+                        }
                     finishWaiting(token: token)
                 }
             } catch is CancellationError {

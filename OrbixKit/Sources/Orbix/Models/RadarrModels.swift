@@ -245,8 +245,8 @@ struct RadarrRelease: Codable, Identifiable {
 
     var rejectionReason: String? {
         guard rejected == true else { return nil }
-        let reason = rejections?.joined(separator: "\n") ?? ""
-        return reason.isEmpty ? "资源不符合 Radarr 的匹配或质量要求" : reason
+        let reasons = (rejections ?? []).map(RadarrRejectionTranslator.translate)
+        return reasons.isEmpty ? "资源不符合 Radarr 的匹配或质量要求" : reasons.joined(separator: "\n")
     }
 
     var qualityName: String? { quality?.quality?.name }
@@ -254,6 +254,65 @@ struct RadarrRelease: Codable, Identifiable {
     enum CodingKeys: String, CodingKey {
         case guid, title, size, indexer, indexerId, seeders, leechers, quality, magnetUrl, downloadUrl, rejected, rejections
         case protocolName = "protocol"
+    }
+}
+
+/// Radarr returns rejection reasons in English; translate the common ones
+/// so the warning shown on each release is readable. Unknown reasons pass
+/// through unchanged rather than losing information.
+enum RadarrRejectionTranslator {
+    static func translate(_ reason: String) -> String {
+        let rules: [(pattern: String, template: String)] = [
+            (#"^(.+) is not wanted in profile$"#, "质量配置不接受 $1"),
+            (#"^([0-9.]+ GB) is too big, maximum size is ([0-9.]+ GB).*$"#, "体积 $1 超过上限 $2"),
+            (#"^([0-9.]+ GB) is smaller than minimum allowed ([0-9.]+ GB).*$"#, "体积 $1 小于最低要求 $2"),
+            (#"^([0-9.]+ GB) is larger than maximum allowed ([0-9.]+ GB).*$"#, "体积 $1 超过该画质上限 $2"),
+            (#"^Not enough seeders: ([0-9]+)\. Minimum seeders: ([0-9]+)$"#, "做种数不足：$1（至少需要 $2）"),
+            (#"^Not enough peers: ([0-9]+)\. Minimum peers: ([0-9]+)$"#, "连接数不足：$1（至少需要 $2）"),
+            (#"^Unknown Movie\..*$"#, "无法根据标题匹配到这部电影"),
+            (#"^Hardcode subs found: (.+)$"#, "含硬字幕：$1"),
+            (#"^Existing file on disk is of equal or higher preference.*$"#, "已有文件画质相同或更高"),
+            (#"^.*[Bb]locklisted.*$"#, "已被列入黑名单"),
+            (#"^.*cutoff.*already.*met.*$"#, "已达到质量上限，无需升级"),
+            (#"^Release is not for this movie.*$"#, "该资源不属于这部电影"),
+            (#"^Wrong movie.*$"#, "匹配到了错误的电影"),
+        ]
+        for rule in rules {
+            if let regex = try? NSRegularExpression(pattern: rule.pattern),
+               regex.firstMatch(in: reason, range: NSRange(reason.startIndex..., in: reason)) != nil {
+                return regex.stringByReplacingMatches(
+                    in: reason,
+                    range: NSRange(reason.startIndex..., in: reason),
+                    withTemplate: rule.template
+                )
+            }
+        }
+        if let match = reason.range(of: #"^Original Language \((.+)\) is wanted, but found (.+)$"#, options: .regularExpression) {
+            _ = match
+            let parts = reason
+                .replacingOccurrences(of: "Original Language (", with: "")
+                .replacingOccurrences(of: ") is wanted, but found ", with: "|")
+                .split(separator: "|")
+            if parts.count == 2 {
+                return "需要原语言（\(languageName(String(parts[0])))），但该资源是\(languageName(String(parts[1])))"
+            }
+        }
+        return reason
+    }
+
+    private static func languageName(_ english: String) -> String {
+        switch english {
+        case "English": return "英语"
+        case "French": return "法语"
+        case "Spanish": return "西班牙语"
+        case "German": return "德语"
+        case "Italian": return "意大利语"
+        case "Russian": return "俄语"
+        case "Japanese": return "日语"
+        case "Korean": return "韩语"
+        case "Chinese": return "中文"
+        default: return english
+        }
     }
 }
 
