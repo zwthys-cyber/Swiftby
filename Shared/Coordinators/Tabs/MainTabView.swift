@@ -34,7 +34,13 @@ struct MainTabView: View {
         #if os(iOS)
         TabCoordinator {
             TabItem.contentGroup(provider: DefaultContentGroupProvider())
+            TabItem(id: "orbix-discovery", title: "发现", systemImage: "sparkles") {
+                OrbixLibraryPanel(discovery: true)
+            }
             TabItem.search
+            TabItem(id: "orbix-downloads", title: "下载", systemImage: "arrow.down.circle") {
+                OrbixLibraryPanel(discovery: false)
+            }
             TabItem.media
         }
         #else
@@ -98,7 +104,11 @@ struct MainTabView: View {
                     }
                     .trackingFrame(for: .tabView)
                     #else
-                    tabRoot(tab)
+                    if tab.item.id.hasPrefix("orbix-") {
+                        tab.item.content.environmentObject(tabCoordinator)
+                    } else {
+                        tabRoot(tab)
+                    }
                     #endif
                 } label: {
                     Label(

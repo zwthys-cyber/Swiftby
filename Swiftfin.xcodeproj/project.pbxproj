@@ -95,6 +95,7 @@
 		E19005010000000000000001 /* MPVUI in Frameworks */ = {isa = PBXBuildFile; productRef = E19005010000000000000003 /* MPVUI */; };
 		E19005010000000000000002 /* MPVUI in Frameworks */ = {isa = PBXBuildFile; productRef = E19005010000000000000004 /* MPVUI */; };
 		E19009260000000000000001 /* SwiftfinMacros in Frameworks */ = {isa = PBXBuildFile; productRef = E19009260000000000000003 /* SwiftfinMacros */; };
+		B0B000000000000000000001 /* Orbix in Frameworks */ = {isa = PBXBuildFile; productRef = B0B000000000000000000003 /* Orbix */; };
 		E19009260000000000000002 /* SwiftfinMacros in Frameworks */ = {isa = PBXBuildFile; productRef = E19009260000000000000004 /* SwiftfinMacros */; };
 		E19010180000000000000001 /* GoogleCastDynamic in Frameworks */ = {isa = PBXBuildFile; productRef = E19010180000000000000002 /* GoogleCastDynamic */; };
 		E19011170000000000000007 /* AsyncAlgorithms in Frameworks */ = {isa = PBXBuildFile; productRef = E19011170000000000000003 /* AsyncAlgorithms */; };
@@ -415,6 +416,7 @@
 				62666E0D27E501AA00EC0ECD /* QuartzCore.framework in Frameworks */,
 				E19010180000000000000001 /* GoogleCastDynamic in Frameworks */,
 				E19009260000000000000001 /* SwiftfinMacros in Frameworks */,
+				B0B000000000000000000001 /* Orbix in Frameworks */,
 				E19E6E0728A0B958005C10C8 /* NukeUI in Frameworks */,
 				E134DD2C2E7F4DC300AED027 /* StatefulMacros in Frameworks */,
 				E1A76F1A2E8369A500A5F2C1 /* StatefulMacros in Frameworks */,
@@ -662,6 +664,7 @@
 				E114DB322B1944FA00B75FB3 /* CollectionVGrid */,
 				E19010180000000000000002 /* GoogleCastDynamic */,
 				E19009260000000000000003 /* SwiftfinMacros */,
+				B0B000000000000000000003 /* Orbix */,
 				E113A2A62B5A178D009CAAAA /* CollectionHStack */,
 				E113A2A92B5A179A009CAAAA /* CollectionVGrid */,
 				E15EFA832BA167350080E926 /* CollectionHStack */,
@@ -838,6 +841,7 @@
 				E1DC9812296DC06200982F06 /* XCRemoteSwiftPackageReference "PulseLogHandler" */,
 				E19010180000000000000003 /* XCRemoteSwiftPackageReference "google-cast-ios-sdk" */,
 				E19009260000000000000005 /* XCLocalSwiftPackageReference "SwiftfinMacros" */,
+				B0B000000000000000000005 /* XCLocalSwiftPackageReference "OrbixKit" */,
 				E1153DCE2BBB634F00424D36 /* XCRemoteSwiftPackageReference "SVGKit" */,
 				E145EB492BE16849003BF6F3 /* XCRemoteSwiftPackageReference "keychain-swift" */,
 				E14EA1632BF70A8E00DE757A /* XCRemoteSwiftPackageReference "Mantis" */,
@@ -1493,6 +1497,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = SwiftfinMacros;
 		};
+		B0B000000000000000000005 /* XCLocalSwiftPackageReference "OrbixKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = OrbixKit;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -2002,6 +2010,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = E19009260000000000000005 /* XCLocalSwiftPackageReference "SwiftfinMacros" */;
 			productName = SwiftfinMacros;
+		};
+		B0B000000000000000000003 /* Orbix */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B0B000000000000000000005 /* XCLocalSwiftPackageReference "OrbixKit" */;
+			productName = Orbix;
 		};
 		E19009260000000000000004 /* SwiftfinMacros */ = {
 			isa = XCSwiftPackageProductDependency;

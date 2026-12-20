@@ -6,6 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import Orbix
 import SwiftUI
 import UIKit
 
@@ -27,7 +28,7 @@ struct SwiftfinApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            OrbixAccess { RootView() }
         }
     }
 }
