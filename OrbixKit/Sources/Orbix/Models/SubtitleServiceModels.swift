@@ -3,28 +3,82 @@ import Foundation
 // MARK: - 字幕服务配置
 
 struct SubtitleServiceConfig: Equatable {
-    var host: String = ""
-    var port: Int = 8788
-    var https: Bool = false
-    var apiKey: String = ""
+    var name: String
+    /// 完整实例地址，如 http://192.168.1.10:8788
+    var url: String
+    var apiKey: String
 
-    var isConfigured: Bool { !host.isEmpty && !apiKey.isEmpty }
-    var baseURL: String { QBitApi.buildUrl(host: host, port: port, https: https) }
+    init(name: String = String(localized: "字幕服务", comment: "Subtitle service"),
+         url: String = "", apiKey: String = "") {
+        self.name = name
+        self.url = url
+        self.apiKey = apiKey
+    }
+
+    /// 旧版 host/port/https 配置的兼容入口
+    init(host: String, port: Int, https: Bool, apiKey: String) {
+        self.name = String(localized: "字幕服务", comment: "Subtitle service")
+        self.url = host.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? ""
+            : QBitApi.buildUrl(host: host, port: port, https: https)
+        self.apiKey = apiKey
+    }
+
+    var displayName: String {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty
+            ? String(localized: "字幕服务", comment: "Subtitle service")
+            : trimmed
+    }
+
+    static func normalizedURL(_ raw: String) -> String? {
+        RadarrConfig.normalizedURL(raw, defaultPort: 8788)
+    }
+
+    var baseURL: String { Self.normalizedURL(url) ?? "" }
+
+    var isConfigured: Bool {
+        !baseURL.isEmpty
+            && !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 
     static func load() -> SubtitleServiceConfig {
-        SubtitleServiceConfig(
-            host: PersistenceService.shared.subtitleHost,
-            port: PersistenceService.shared.subtitlePort,
-            https: UserDefaults.standard.bool(forKey: "subtitle_https"),
+        let persistence = PersistenceService.shared
+        var url = persistence.subtitleURL
+        if url.isEmpty, !persistence.subtitleHost.isEmpty {
+            url = QBitApi.buildUrl(host: persistence.subtitleHost,
+                                   port: persistence.subtitlePort,
+                                   https: UserDefaults.standard.bool(forKey: "subtitle_https"))
+        }
+        return SubtitleServiceConfig(
+            name: persistence.subtitleName,
+            url: url,
             apiKey: KeychainService.loadString(forKey: "subtitle_api_key") ?? ""
         )
     }
 
     func save() {
-        PersistenceService.shared.subtitleHost = host
-        PersistenceService.shared.subtitlePort = port
-        UserDefaults.standard.set(https, forKey: "subtitle_https")
+        let persistence = PersistenceService.shared
+        persistence.subtitleName = displayName
+        persistence.subtitleURL = baseURL.isEmpty
+            ? url.trimmingCharacters(in: .whitespacesAndNewlines)
+            : baseURL
+        if let components = URLComponents(string: baseURL), let host = components.host {
+            persistence.subtitleHost = host
+            persistence.subtitlePort = components.port ?? (components.scheme == "https" ? 443 : 80)
+            UserDefaults.standard.set(components.scheme == "https", forKey: "subtitle_https")
+        }
         KeychainService.saveString(apiKey, forKey: "subtitle_api_key")
+    }
+
+    static func clearSaved() {
+        let persistence = PersistenceService.shared
+        persistence.subtitleName = String(localized: "字幕服务", comment: "Subtitle service")
+        persistence.subtitleURL = ""
+        persistence.subtitleHost = ""
+        persistence.subtitlePort = 8788
+        UserDefaults.standard.set(false, forKey: "subtitle_https")
+        KeychainService.delete(key: "subtitle_api_key")
     }
 }
 

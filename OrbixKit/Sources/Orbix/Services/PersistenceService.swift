@@ -76,6 +76,16 @@ final class PersistenceService {
     }
 
     // MARK: - Subtitle Service
+    var subtitleName: String {
+        get { defaults.string(forKey: "subtitle_name") ?? String(localized: "字幕服务", comment: "Subtitle service") }
+        set { defaults.set(newValue, forKey: "subtitle_name") }
+    }
+
+    var subtitleURL: String {
+        get { defaults.string(forKey: "subtitle_url") ?? "" }
+        set { defaults.set(newValue, forKey: "subtitle_url") }
+    }
+
     var subtitleHost: String {
         get { defaults.string(forKey: "subtitle_host") ?? "" }
         set { defaults.set(newValue, forKey: "subtitle_host") }
