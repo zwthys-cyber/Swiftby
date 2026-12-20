@@ -50,6 +50,16 @@ final class PersistenceService {
     }
 
     // MARK: - Radarr
+    var radarrName: String {
+        get { defaults.string(forKey: "radarr_name") ?? "Radarr" }
+        set { defaults.set(newValue, forKey: "radarr_name") }
+    }
+
+    var radarrURL: String {
+        get { defaults.string(forKey: "radarr_url") ?? "" }
+        set { defaults.set(newValue, forKey: "radarr_url") }
+    }
+
     var radarrHost: String {
         get { defaults.string(forKey: "radarr_host") ?? "" }
         set { defaults.set(newValue, forKey: "radarr_host") }

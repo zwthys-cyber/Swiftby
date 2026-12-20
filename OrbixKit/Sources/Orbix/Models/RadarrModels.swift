@@ -3,28 +3,130 @@ import Foundation
 // MARK: - Radarr 配置
 
 struct RadarrConfig: Equatable {
-    var host: String = ""
-    var port: Int = 7878
-    var https: Bool = false
-    var apiKey: String = ""
+    var name: String
+    /// 完整实例地址，如 http://192.168.1.10:7878 或 https://example.com/radarr
+    var url: String
+    var apiKey: String
 
-    var isConfigured: Bool { !host.isEmpty && !apiKey.isEmpty }
-    var baseURL: String { QBitApi.buildUrl(host: host, port: port, https: https) }
+    init(name: String = "Radarr", url: String = "", apiKey: String = "") {
+        self.name = name
+        self.url = url
+        self.apiKey = apiKey
+    }
+
+    /// 旧版 host/port/https 配置的兼容入口
+    init(host: String, port: Int, https: Bool, apiKey: String) {
+        self.name = "Radarr"
+        self.url = host.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? ""
+            : QBitApi.buildUrl(host: host, port: port, https: https)
+        self.apiKey = apiKey
+    }
+
+    var displayName: String {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "Radarr" : trimmed
+    }
+
+    var baseURL: String { Self.normalizedURL(url) ?? "" }
+
+    var isConfigured: Bool {
+        !baseURL.isEmpty
+            && !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// 把用户粘贴的地址规范化为可直接拼 /api/v3 的 base URL。
+    /// 裸 IP / 本地主机补 http 和默认端口 7878，裸域名补 https，
+    /// 保留反向代理子路径，去掉尾部斜杠、query 和误粘的 /api/v3。
+    static func normalizedURL(_ raw: String) -> String? {
+        var text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return nil }
+
+        if !text.contains("://") {
+            guard let probe = URLComponents(string: "http://" + text),
+                  let host = probe.host, !host.isEmpty else { return nil }
+            if probe.port != nil || isLocalHost(host) {
+                text = "http://" + text
+            } else {
+                text = "https://" + text
+            }
+        }
+
+        guard var components = URLComponents(string: text),
+              let scheme = components.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              let host = components.host, !host.isEmpty else { return nil }
+        if let port = components.port, !(1...65535).contains(port) { return nil }
+
+        components.scheme = scheme
+        components.user = nil
+        components.password = nil
+        components.query = nil
+        components.fragment = nil
+
+        var path = components.path
+        while path.hasSuffix("/") { path.removeLast() }
+        if path.hasSuffix("/api/v3") { path.removeLast("/api/v3".count) }
+        while path.hasSuffix("/") { path.removeLast() }
+        components.path = path
+
+        if components.port == nil && scheme == "http" && isLocalHost(host) {
+            components.port = 7878
+        }
+
+        guard let result = components.url?.absoluteString else { return nil }
+        return result.hasSuffix("/") ? String(result.dropLast()) : result
+    }
+
+    private static func isLocalHost(_ host: String) -> Bool {
+        let lower = host.lowercased()
+        if lower == "localhost" || lower.hasSuffix(".local") || !lower.contains(".") {
+            return true
+        }
+        if lower.contains(":") { return true } // IPv6
+        let parts = lower.split(separator: ".")
+        return parts.count == 4 && parts.allSatisfy { Int($0) != nil }
+    }
 
     static func load() -> RadarrConfig {
-        RadarrConfig(
-            host: PersistenceService.shared.radarrHost,
-            port: PersistenceService.shared.radarrPort,
-            https: PersistenceService.shared.radarrHttps,
+        let persistence = PersistenceService.shared
+        var url = persistence.radarrURL
+        if url.isEmpty, !persistence.radarrHost.isEmpty {
+            // 旧版 host/port/https 配置迁移为完整 URL
+            url = QBitApi.buildUrl(host: persistence.radarrHost,
+                                   port: persistence.radarrPort,
+                                   https: persistence.radarrHttps)
+        }
+        return RadarrConfig(
+            name: persistence.radarrName,
+            url: url,
             apiKey: KeychainService.loadString(forKey: "radarr_api_key") ?? ""
         )
     }
 
     func save() {
-        PersistenceService.shared.radarrHost = host
-        PersistenceService.shared.radarrPort = port
-        PersistenceService.shared.radarrHttps = https
+        let persistence = PersistenceService.shared
+        persistence.radarrName = displayName
+        persistence.radarrURL = baseURL.isEmpty
+            ? url.trimmingCharacters(in: .whitespacesAndNewlines)
+            : baseURL
+        // 同步写回旧字段，降级到旧版本时配置还在（子路径会丢失）
+        if let components = URLComponents(string: baseURL), let host = components.host {
+            persistence.radarrHost = host
+            persistence.radarrPort = components.port ?? (components.scheme == "https" ? 443 : 80)
+            persistence.radarrHttps = components.scheme == "https"
+        }
         KeychainService.saveString(apiKey, forKey: "radarr_api_key")
+    }
+
+    static func clearSaved() {
+        let persistence = PersistenceService.shared
+        persistence.radarrName = "Radarr"
+        persistence.radarrURL = ""
+        persistence.radarrHost = ""
+        persistence.radarrPort = 7878
+        persistence.radarrHttps = false
+        KeychainService.delete(key: "radarr_api_key")
     }
 }
 
