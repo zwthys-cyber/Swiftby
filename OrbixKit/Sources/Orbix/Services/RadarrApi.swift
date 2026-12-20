@@ -23,6 +23,7 @@ actor RadarrApi {
         case unauthorized
         case noDefaults
         case http(Int)
+        case connectionLost
 
         var errorDescription: String? {
             switch self {
@@ -30,6 +31,7 @@ actor RadarrApi {
             case .unauthorized: return String(localized: "API Key 无效", comment: "Invalid API key")
             case .noDefaults: return String(localized: "请先选择有效的质量配置和电影目录", comment: "Missing quality profile or root folder")
             case .http(let code): return "HTTP \(code)"
+            case .connectionLost: return String(localized: "与 Radarr 的连接中断，自动重试后仍失败。索引器可能响应过慢，请稍后再试。", comment: "Radarr connection lost after retry")
             }
         }
     }
@@ -210,7 +212,7 @@ actor RadarrApi {
             releaseCache.removeAll()
             releaseConfig = config
         }
-        if let (date, releases) = releaseCache[movieId], Date().timeIntervalSince(date) < 30 {
+        if let (date, releases) = releaseCache[movieId], Date().timeIntervalSince(date) < 300 {
             return releases
         }
         if let (_, task) = releaseTasks[movieId] {
@@ -220,11 +222,22 @@ actor RadarrApi {
         // This shared task outlives an individual view's wait. Reopening the same
         // movie joins it instead of starting another expensive indexer search.
         let task = Task { [self] in
-            let data = try await request(
-                "release", query: [URLQueryItem(name: "movieId", value: String(movieId))],
-                timeout: 180, config: config
-            )
-            return try JSONDecoder().decode([RadarrRelease].self, from: data)
+            // Interactive search is a long synchronous GET while Radarr waits on
+            // every indexer. A dropped connection loses the whole result, so
+            // retry this idempotent GET once before surfacing an error.
+            for attempt in 0...1 {
+                do {
+                    let data = try await request(
+                        "release", query: [URLQueryItem(name: "movieId", value: String(movieId))],
+                        timeout: 180, config: config
+                    )
+                    return try JSONDecoder().decode([RadarrRelease].self, from: data)
+                } catch let error as URLError where error.code == .networkConnectionLost {
+                    if attempt == 1 { throw RadarrError.connectionLost }
+                    try await Task.sleep(nanoseconds: 2_000_000_000)
+                }
+            }
+            throw RadarrError.connectionLost
         }
         releaseTasks[movieId] = (token, task)
         do {
