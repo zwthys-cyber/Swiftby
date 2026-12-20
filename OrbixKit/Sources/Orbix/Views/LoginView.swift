@@ -1,5 +1,8 @@
 import SwiftUI
+import UIKit
 
+/// qBittorrent 添加/编辑服务器（主流式）：实例状态卡 + 完整地址 + 账号，
+/// 保存时先验证连接，成功才落盘。与 Radarr / 字幕服务设置同一套设计。
 struct LoginView: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -7,193 +10,351 @@ struct LoginView: View {
     let onSave: (ServerConfig) -> Void
 
     @State private var name: String = ""
-    @State private var host: String = ""
-    @State private var port: String = "8080"
+    @State private var url: String = ""
     @State private var username: String = ""
     @State private var password: String = ""
-    @State private var https: Bool = false
     @State private var showPassword: Bool = false
+    @State private var showAdvanced: Bool = false
 
-    @State private var isTesting = false
-    @State private var testResult: ConnectResult?
+    @State private var isConnecting = false
+    @State private var status: Status = .unknown
+
+    private enum Status: Equatable {
+        case unknown
+        case checking
+        case connected
+        case failed(message: String)
+    }
 
     init(server: ServerConfig? = nil, onSave: @escaping (ServerConfig) -> Void) {
         self.server = server
         self.onSave = onSave
         _name = State(initialValue: server?.name ?? "")
-        _host = State(initialValue: server?.host ?? "")
-        _port = State(initialValue: "\(server?.port ?? 8080)")
+        _url = State(initialValue: server?.url ?? "")
         _username = State(initialValue: server?.username ?? "admin")
         _password = State(initialValue: server?.password ?? "")
-        _https = State(initialValue: server?.https ?? false)
+    }
+
+    private var normalizedURL: String? {
+        RadarrConfig.normalizedURL(url, defaultPort: 8080)
+    }
+
+    private var canConnect: Bool {
+        !isConnecting && normalizedURL != nil
+            && !username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !password.isEmpty
     }
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    VStack(spacing: 12) {
-                        GlowingLogo(size: 64)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    instanceCard
 
-                        VStack(spacing: 4) {
-                            Text("Orbix")
-                                .font(.title2.bold())
-                            Text(OrbixStrings.infoConfigHint)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
+                    sectionHeader(String(localized: "连接", comment: "Connection"))
+                    card {
+                        labeledRow(String(localized: "名称", comment: "Name")) {
+                            TextField(String(localized: "可选", comment: "Optional"), text: $name)
+                                .multilineTextAlignment(.trailing)
+                                .autocorrectionDisabled()
+                        }
+                        divider
+                        labeledRow(String(localized: "地址", comment: "Address")) {
+                            TextField("http://192.168.1.10:8080", text: $url)
+                                .multilineTextAlignment(.trailing)
+                                .keyboardType(.URL)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
                         }
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
+                    footer(String(localized: "直接粘贴 qBittorrent Web UI 的完整地址即可，支持反向代理路径；只填 IP 时自动补 http 和 8080 端口。",
+                                  comment: "qBittorrent URL hint"))
 
-                Section(OrbixStrings.sectionServerInfo) {
-                    LabeledContent(OrbixStrings.miscNameOptional) {
-                        TextField(OrbixStrings.phServerName, text: $name)
-                            .multilineTextAlignment(.trailing)
-                    }
-                    LabeledContent(OrbixStrings.miscHost) {
-                        TextField(OrbixStrings.phHostAddress, text: $host)
-                            .multilineTextAlignment(.trailing)
-                            .autocapitalization(.none)
-                            .disableAutocorrection(true)
-                            .keyboardType(.URL)
-                    }
-                    LabeledContent(OrbixStrings.miscPort) {
-                        TextField(OrbixStrings.phPort, text: $port)
-                            .multilineTextAlignment(.trailing)
-                            .keyboardType(.numberPad)
-                    }
-                }
-
-                Section(OrbixStrings.sectionAuth) {
-                    LabeledContent(OrbixStrings.miscUsername) {
-                        TextField(OrbixStrings.phUsername, text: $username)
-                            .multilineTextAlignment(.trailing)
-                            .autocapitalization(.none)
-                            .disableAutocorrection(true)
-                    }
-                    LabeledContent(OrbixStrings.miscPassword) {
-                        HStack {
-                            if showPassword {
-                                TextField(OrbixStrings.phPassword, text: $password)
-                                    .multilineTextAlignment(.trailing)
-                            } else {
-                                SecureField(OrbixStrings.phPassword, text: $password)
-                                    .multilineTextAlignment(.trailing)
+                    sectionHeader(String(localized: "认证", comment: "Authentication"))
+                    card {
+                        labeledRow(String(localized: "用户名", comment: "Username")) {
+                            TextField("admin", text: $username)
+                                .multilineTextAlignment(.trailing)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                        }
+                        divider
+                        labeledRow(String(localized: "密码", comment: "Password")) {
+                            Group {
+                                if showPassword {
+                                    TextField(String(localized: "Web UI 密码", comment: "Web UI password"),
+                                              text: $password)
+                                } else {
+                                    SecureField(String(localized: "Web UI 密码", comment: "Web UI password"),
+                                                text: $password)
+                                }
                             }
+                            .multilineTextAlignment(.trailing)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+
                             Button {
                                 showPassword.toggle()
                             } label: {
                                 Image(systemName: showPassword ? "eye.slash" : "eye")
                                     .foregroundStyle(.secondary)
                             }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
+                            .accessibilityLabel(showPassword
+                                ? String(localized: "隐藏密码", comment: "Hide password")
+                                : String(localized: "显示密码", comment: "Show password"))
 
-                Section {
-                    Toggle(OrbixStrings.miscEnableHTTPS, isOn: $https)
-                } footer: {
-                    if https {
-                        Text(OrbixStrings.infoSSLHint)
-                    }
-                }
-
-                Section {
-                    Button {
-                        AppHaptics.light()
-                        testConnection()
-                    } label: {
-                        HStack {
-                            Spacer()
-                            if isTesting {
-                                ProgressView()
-                            } else {
-                                Text(OrbixStrings.btnTestConnection)
+                            Button(String(localized: "粘贴", comment: "Paste")) {
+                                if let pasted = UIPasteboard.general.string {
+                                    password = pasted.trimmingCharacters(in: .whitespacesAndNewlines)
+                                }
                             }
-                            Spacer()
+                            .font(.subheadline.weight(.semibold))
+                            .buttonStyle(.bordered)
+                            .buttonBorderShape(.capsule)
+                            .controlSize(.small)
                         }
                     }
-                    .disabled(isTesting || host.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || password.isEmpty)
-                    if let result = testResult {
-                        HStack {
-                            Image(systemName: result.isSuccess ? "checkmark.circle.fill" : "xmark.circle.fill")
-                            Text(result.isSuccess ? OrbixStrings.miscConnectSuccess : result.message)
-                                .font(.footnote)
+
+                    sectionHeader(String(localized: "高级", comment: "Advanced"))
+                    card {
+                        DisclosureGroup(isExpanded: $showAdvanced) {
+                            VStack(alignment: .leading, spacing: 8) {
+                                if let normalizedURL {
+                                    Label(normalizedURL, systemImage: "link")
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                        .textSelection(.enabled)
+                                } else {
+                                    Text(String(localized: "填写地址后，这里会显示实际连接的完整 URL。",
+                                                comment: "URL preview placeholder"))
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Text(OrbixStrings.infoSSLHint)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.top, 8)
+                        } label: {
+                            Text(String(localized: "连接详情", comment: "Connection details"))
+                                .foregroundStyle(.primary)
                         }
-                        .foregroundStyle(result.isSuccess ? Color.green : Color.red)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.vertical, 4)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 14)
                     }
-                } footer: {
-                    Text(OrbixStrings.infoTestHint)
+
+                    if case .failed(let message) = status {
+                        Label(message, systemImage: "xmark.circle.fill")
+                            .font(.subheadline)
+                            .foregroundStyle(.red)
+                            .padding(.top, 16)
+                    }
+
+                    Button {
+                        saveAndConnect()
+                    } label: {
+                        HStack(spacing: 8) {
+                            if isConnecting {
+                                ProgressView()
+                                    .tint(.white)
+                            }
+                            Text(isConnecting
+                                 ? String(localized: "正在验证连接…", comment: "Verifying connection")
+                                 : String(localized: "保存并连接", comment: "Save and connect"))
+                                .fontWeight(.semibold)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 15)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.roundedRectangle(radius: 16))
+                    .disabled(!canConnect)
+                    .padding(.top, 24)
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+                .padding(.bottom, 32)
             }
-            .formStyle(.grouped)
+            .background(Color(uiColor: .systemGroupedBackground))
             .navigationTitle(server != nil ? OrbixStrings.navEditServer : OrbixStrings.navAddServer)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(OrbixStrings.btnCancel) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(OrbixStrings.btnSave) { save() }
-                        .fontWeight(.semibold)
-                        .disabled(buildConfig().url.isEmpty || username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || Int(port).map { !(1...65535).contains($0) } != false)
+                        .disabled(isConnecting)
                 }
             }
         }
     }
 
-    private func testConnection() {
-        let config = buildConfig()
-        isTesting = true
-        testResult = nil
+    // MARK: - Pieces
+
+    private var instanceCard: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "arrow.down.circle.fill")
+                .font(.title3)
+                .foregroundStyle(.white)
+                .frame(width: 44, height: 44)
+                .background(LinearGradient(colors: [.blue, .cyan],
+                                           startPoint: .topLeading,
+                                           endPoint: .bottomTrailing),
+                            in: RoundedRectangle(cornerRadius: 12))
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                     ? "qBittorrent" : name)
+                    .font(.headline)
+                    .lineLimit(1)
+                Text(statusDetail)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+
+            Spacer()
+
+            HStack(spacing: 5) {
+                Circle()
+                    .fill(statusColor)
+                    .frame(width: 9, height: 9)
+                Text(statusLabel)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(statusColor)
+            }
+        }
+        .padding(16)
+        .background(Color(uiColor: .secondarySystemGroupedBackground),
+                    in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    private var statusLabel: String {
+        switch status {
+        case .connected: return String(localized: "已连接", comment: "Connected")
+        case .checking: return String(localized: "连接中", comment: "Connecting")
+        case .failed: return String(localized: "未连接", comment: "Not connected")
+        case .unknown:
+            return server == nil
+                ? String(localized: "未配置", comment: "Not configured")
+                : String(localized: "未验证", comment: "Unverified")
+        }
+    }
+
+    private var statusDetail: String {
+        switch status {
+        case .connected:
+            return String(localized: "刚刚连接", comment: "Just connected")
+        case .checking:
+            return String(localized: "正在核对连接…", comment: "Checking connection")
+        case .failed:
+            return String(localized: "检查地址和账号密码", comment: "Check address and credentials")
+        case .unknown:
+            return normalizedURL ?? OrbixStrings.infoConfigHint
+        }
+    }
+
+    private var statusColor: Color {
+        switch status {
+        case .connected: return .green
+        case .checking: return .orange
+        case .failed: return .red
+        case .unknown: return .secondary
+        }
+    }
+
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .padding(.top, 22)
+            .padding(.bottom, 7)
+            .padding(.leading, 4)
+    }
+
+    private func card<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack(spacing: 0) {
+            content()
+        }
+        .background(Color(uiColor: .secondarySystemGroupedBackground),
+                    in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private var divider: some View {
+        Divider()
+            .padding(.leading, 16)
+    }
+
+    private func labeledRow<Content: View>(_ label: String,
+                                           @ViewBuilder content: () -> Content) -> some View {
+        HStack(spacing: 10) {
+            Text(label)
+                .frame(width: 72, alignment: .leading)
+            content()
+        }
+        .frame(minHeight: 54)
+        .padding(.horizontal, 16)
+    }
+
+    private func footer(_ text: String) -> some View {
+        Text(text)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .padding(.top, 7)
+            .padding(.leading, 4)
+    }
+
+    // MARK: - Actions
+
+    private func buildConfig() -> ServerConfig? {
+        guard let normalizedURL,
+              let components = URLComponents(string: normalizedURL),
+              let host = components.host else { return nil }
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return ServerConfig(
+            name: trimmedName.isEmpty ? host : trimmedName,
+            host: host,
+            port: components.port ?? (components.scheme == "https" ? 443 : 80),
+            username: username.trimmingCharacters(in: .whitespacesAndNewlines),
+            password: password,
+            https: components.scheme == "https",
+            path: components.path
+        )
+    }
+
+    private func saveAndConnect() {
+        guard let config = buildConfig() else { return }
+        isConnecting = true
+        status = .checking
+        AppHaptics.light()
 
         Task {
             let result = await QBitApi.testConnection(server: config)
-            await MainActor.run {
-                isTesting = false
-                withAnimation(.spring) {
-                    testResult = result
-                }
-                if result.isSuccess {
-                    AppHaptics.success()
-                } else {
+            guard result.isSuccess else {
+                await MainActor.run {
+                    isConnecting = false
+                    status = .failed(message: result.message)
                     AppHaptics.error()
                 }
+                return
             }
-        }
-    }
 
-    private func save() {
-        AppHaptics.medium()
-        let config = buildConfig()
-        Task {
             let previous = await QBitApi.shared.loadSavedConfig()
-            if let server, server != config { await QBitApi.shared.removeServer(server) }
+            if let server, server != config {
+                await QBitApi.shared.removeServer(server)
+            }
             await QBitApi.shared.upsertServer(config)
-            if previous == server || previous == config, previous != nil {
+            if previous == nil || previous == server || previous == config {
                 await QBitApi.shared.setActiveServer(config)
             }
-            onSave(config)
-            dismiss()
-        }
-    }
 
-    private func buildConfig() -> ServerConfig {
-        ServerConfig(
-            name: name.isEmpty ? host : name,
-            host: host.trimmingCharacters(in: .whitespacesAndNewlines),
-            port: Int(port) ?? 8080,
-            username: username.trimmingCharacters(in: .whitespacesAndNewlines),
-            password: password,
-            https: https
-        )
+            await MainActor.run {
+                isConnecting = false
+                status = .connected
+                AppHaptics.success()
+                onSave(config)
+                dismiss()
+            }
+        }
     }
 }
 

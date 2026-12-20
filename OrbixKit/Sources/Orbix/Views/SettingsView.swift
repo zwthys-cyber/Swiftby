@@ -12,8 +12,33 @@ struct SettingsView: View {
     @State private var serverOnline: Bool?
     @State private var serverHttps: Bool = false
 
-    @State private var radarrConfigured = false
-    @State private var subtitleConfigured = false
+    @State private var radarrStatus: IntegrationStatus = .notConfigured
+    @State private var subtitleStatus: IntegrationStatus = .notConfigured
+
+    private enum IntegrationStatus: Equatable {
+        case notConfigured
+        case checking
+        case connected
+        case failed
+
+        var label: String {
+            switch self {
+            case .notConfigured: return String(localized: "未配置", comment: "Not configured")
+            case .checking: return String(localized: "连接中", comment: "Connecting")
+            case .connected: return String(localized: "已连接", comment: "Connected")
+            case .failed: return String(localized: "未连接", comment: "Not connected")
+            }
+        }
+
+        var color: Color {
+            switch self {
+            case .connected: return .green
+            case .checking: return .orange
+            case .failed: return .red
+            case .notConfigured: return .secondary
+            }
+        }
+    }
 
     @State private var updateCheck: UpdateCheck?
     @State private var isCheckingUpdate = false
@@ -39,10 +64,13 @@ struct SettingsView: View {
                                     .foregroundStyle(.orange)
                             }
                             Spacer()
-                            Text(radarrConfigured
-                                 ? String(localized: "已配置", comment: "Configured")
-                                 : String(localized: "未配置", comment: "Not configured"))
-                                .foregroundStyle(.secondary)
+                            HStack(spacing: 5) {
+                                Circle()
+                                    .fill(radarrStatus.color)
+                                    .frame(width: 8, height: 8)
+                                Text(radarrStatus.label)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
 
@@ -57,10 +85,13 @@ struct SettingsView: View {
                                     .foregroundStyle(.purple)
                             }
                             Spacer()
-                            Text(subtitleConfigured
-                                 ? String(localized: "已配置", comment: "Configured")
-                                 : String(localized: "未配置", comment: "Not configured"))
-                                .foregroundStyle(.secondary)
+                            HStack(spacing: 5) {
+                                Circle()
+                                    .fill(subtitleStatus.color)
+                                    .frame(width: 8, height: 8)
+                                Text(subtitleStatus.label)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
                 }
@@ -300,8 +331,20 @@ struct SettingsView: View {
     private func loadInfo() {
         appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
         buildNumber = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0"
-        radarrConfigured = RadarrConfig.load().isConfigured
-        subtitleConfigured = SubtitleServiceConfig.load().isConfigured
+        let radarr = RadarrConfig.load()
+        let subtitle = SubtitleServiceConfig.load()
+        radarrStatus = radarr.isConfigured ? .checking : .notConfigured
+        subtitleStatus = subtitle.isConfigured ? .checking : .notConfigured
+        Task {
+            if radarr.isConfigured {
+                let ok = (try? await RadarrApi.shared.systemStatus(config: radarr)) != nil
+                await MainActor.run { radarrStatus = ok ? .connected : .failed }
+            }
+            if subtitle.isConfigured {
+                let ok = (try? await SubtitleServerApi.shared.testConnection(config: subtitle)) != nil
+                await MainActor.run { subtitleStatus = ok ? .connected : .failed }
+            }
+        }
 
         // 本地配置先展示，网络请求（qBit 版本、连接测试）后台补齐，页面不转圈
         Task {

@@ -159,11 +159,22 @@ struct AddTorrentView: View {
 
     private var optionsSection: some View {
         Section(OrbixStrings.sectionAdvancedOptions) {
-            TextField(OrbixStrings.phCategoryPlaceholder, text: $category)
-            TextField(OrbixStrings.phTagsPlaceholder, text: $tags)
-            TextField(OrbixStrings.phSavePathPlaceholder, text: $savePath)
-                .textInputAutocapitalization(.never)
-                .disableAutocorrection(true)
+            LabeledContent(OrbixStrings.phCategoryPlaceholder) {
+                TextField(String(localized: "可选", comment: "Optional"), text: $category)
+                    .multilineTextAlignment(.trailing)
+            }
+            LabeledContent(OrbixStrings.phTagsPlaceholder) {
+                TextField(String(localized: "可选", comment: "Optional"), text: $tags)
+                    .multilineTextAlignment(.trailing)
+                    .textInputAutocapitalization(.never)
+                    .disableAutocorrection(true)
+            }
+            LabeledContent(OrbixStrings.phSavePathPlaceholder) {
+                TextField(String(localized: "默认路径", comment: "Default path"), text: $savePath)
+                    .multilineTextAlignment(.trailing)
+                    .textInputAutocapitalization(.never)
+                    .disableAutocorrection(true)
+            }
         }
     }
 

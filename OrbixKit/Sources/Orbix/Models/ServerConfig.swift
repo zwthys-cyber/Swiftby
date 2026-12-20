@@ -1,7 +1,7 @@
 import Foundation
 
 struct ServerConfig: Codable, Identifiable, Equatable {
-    var id: String { "\(host):\(port)\(username)" }
+    var id: String { "\(host):\(port)\(path)\(username)" }
 
     var name: String
     var host: String
@@ -9,6 +9,8 @@ struct ServerConfig: Codable, Identifiable, Equatable {
     var username: String
     var password: String
     var https: Bool
+    /// 反向代理子路径，如 /qbittorrent；旧存档没有此字段时解码为 ""
+    var path: String = ""
 
     var url: String {
         guard (1...65535).contains(port) else { return "" }
@@ -19,7 +21,7 @@ struct ServerConfig: Codable, Identifiable, Equatable {
               !parsedHost.contains(" "), !parsedHost.contains("://") else { return "" }
         components.scheme = scheme
         components.port = port
-        components.path = ""
+        components.path = path.hasPrefix("/") ? path : (path.isEmpty ? "" : "/" + path)
         components.query = nil
         components.fragment = nil
         components.user = nil
@@ -28,7 +30,7 @@ struct ServerConfig: Codable, Identifiable, Equatable {
     }
 
     static func == (lhs: ServerConfig, rhs: ServerConfig) -> Bool {
-        lhs.host == rhs.host && lhs.port == rhs.port && lhs.username == rhs.username
+        lhs.host == rhs.host && lhs.port == rhs.port && lhs.path == rhs.path && lhs.username == rhs.username
     }
 }
 
