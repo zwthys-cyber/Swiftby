@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct StatsView: View {
+    /// 分段保活后隐藏时为 false，暂停轮询但保留状态
+    var isActive: Bool = true
     @State private var transfer: TransferInfo?
     @State private var serverState: ServerState?
     @State private var torrents: [TorrentInfo] = []
@@ -48,8 +50,11 @@ struct StatsView: View {
                 storageUpdatedAt = Date()
             }
             .onReceive(timer) { _ in
-                guard !refreshSuppressed else { return }
+                guard isActive, !refreshSuppressed else { return }
                 refresh()
+            }
+            .onChange(of: isActive) { _, active in
+                if active { refresh() }
             }
             .onChange(of: scenePhase) { _, phase in
                 refreshSuppressed = phase != .active

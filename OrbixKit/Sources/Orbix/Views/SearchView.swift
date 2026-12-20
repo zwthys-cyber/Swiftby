@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct SearchView: View {
+    /// 分段保活后重新可见时按原 onAppear 逻辑刷新
+    var isActive: Bool = true
     @State private var query = ""
     @State private var results: [ScrapedTorrent] = []
     @State private var allResults: [ScrapedTorrent] = []
@@ -56,6 +58,12 @@ struct SearchView: View {
                 }
             }
             .onAppear {
+                loadBookmarks()
+                let stale = Date().timeIntervalSince(lastLoadTime) > 300
+                if allResults.isEmpty || stale { loadLatest() }
+            }
+            .onChange(of: isActive) { _, active in
+                guard active else { return }
                 loadBookmarks()
                 let stale = Date().timeIntervalSince(lastLoadTime) > 300
                 if allResults.isEmpty || stale { loadLatest() }

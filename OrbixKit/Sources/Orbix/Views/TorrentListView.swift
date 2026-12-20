@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct TorrentListView: View {
+    /// 分段保活后隐藏时为 false，暂停轮询但保留状态
+    var isActive: Bool = true
     @State private var torrents: [TorrentInfo] = []
     @State private var filter: TorrentFilter = .all
     @State private var globalDlSpeed: Int64 = 0
@@ -57,6 +59,10 @@ struct TorrentListView: View {
 
     private let timer = Timer.publish(every: RefreshInterval.torrentList, on: .main, in: .common).autoconnect()
     @State private var refreshSuppressed = false
+    @State private var refreshInFlight = false
+    @State private var lastRefreshDate: Date?
+    @State private var lastPreferencesDate: Date?
+    @State private var lastErrorMessage: String?
     @Namespace private var animationNamespace
 
     var body: some View {
@@ -91,8 +97,16 @@ struct TorrentListView: View {
                 Task { await MoviePosterStore.shared.refresh(for: torrents) }
             }
             .onReceive(timer) { _ in
-                guard !refreshSuppressed else { return }
+                guard isActive, !refreshSuppressed else { return }
+                // 没有活动种子时降到约 10 秒一次，避免空转请求
+                if !torrents.contains(where: { $0.isActive }),
+                   let lastRefreshDate, Date().timeIntervalSince(lastRefreshDate) < 10 {
+                    return
+                }
                 refresh()
+            }
+            .onChange(of: isActive) { _, active in
+                if active { refresh() }
             }
             .onChange(of: scenePhase) { _, newPhase in
                 refreshSuppressed = newPhase != .active
@@ -674,11 +688,18 @@ struct TorrentListView: View {
     }
 
     private func refresh() {
+        // 防叠加：上一轮没回来时跳过，避免旧结果覆盖新结果
+        guard !refreshInFlight else { return }
+        refreshInFlight = true
+        // 偏好设置变化很少，30 秒才拉一次
+        let shouldFetchPreferences = lastPreferencesDate.map { Date().timeIntervalSince($0) >= 30 } ?? true
         Task {
+            defer { Task { @MainActor in refreshInFlight = false } }
             do {
                 let list = try await QBitApi.shared.getTorrents()
                 let transfer = try? await QBitApi.shared.getTransferInfo()
-                let prefs = try? await QBitApi.shared.getPreferences()
+                let prefs: [String: Any]? = shouldFetchPreferences
+                    ? (try? await QBitApi.shared.getPreferences()) : nil
 
                 await MainActor.run {
                     self.torrents = list
@@ -686,6 +707,7 @@ struct TorrentListView: View {
                     self.globalDlSpeed = transfer?.dlInfoSpeed ?? 0
                     self.globalUpSpeed = transfer?.upInfoSpeed ?? 0
                     if let p = prefs {
+                        self.lastPreferencesDate = Date()
                         self.altSpeedEnabled = p["alt_speed_limit_enabled"] as? Bool ?? false
                         if gDlLimitStr.isEmpty, let dl = p["dl_limit"] as? Int64, dl > 0 {
                             gDlLimitStr = "\(dl / 1024)"
@@ -695,18 +717,33 @@ struct TorrentListView: View {
                         }
                     }
                     self.isLoading = false
+                    self.lastRefreshDate = Date()
+                    self.lastErrorMessage = nil
                 }
             } catch {
                 await MainActor.run {
                     self.isLoading = false
-                    self.errorToastMessage = String(format: String(localized: "获取种子列表失败: %@", comment: "Failed to fetch torrent list: error"), error.localizedDescription)
-                    self.showErrorToast = true
+                    self.lastRefreshDate = Date()
+                    let message = String(format: String(localized: "获取种子列表失败: %@", comment: "Failed to fetch torrent list: error"), error.localizedDescription)
+                    // 同一错误只弹一次，避免每轮轮询重复 toast
+                    if message != self.lastErrorMessage {
+                        self.lastErrorMessage = message
+                        self.errorToastMessage = message
+                        self.showErrorToast = true
+                    }
                 }
             }
         }
     }
     
     @Sendable private func manualRefresh() async {
+        let alreadyRefreshing = await MainActor.run { () -> Bool in
+            if refreshInFlight { return true }
+            refreshInFlight = true
+            return false
+        }
+        guard !alreadyRefreshing else { return }
+        defer { Task { @MainActor in refreshInFlight = false } }
         let list = (try? await QBitApi.shared.getTorrents()) ?? torrents
         let transfer = try? await QBitApi.shared.getTransferInfo()
         await MainActor.run {

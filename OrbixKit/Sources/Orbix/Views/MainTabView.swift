@@ -49,6 +49,10 @@ struct MainTabView: View {
     let onLogout: () -> Void
 
     @State private var selectedTab = 0
+    /// 已访问过的分段保持存活，切回来不丢滚动位置/搜索词/轮询状态；
+    /// 未访问的分段不提前创建，避免启动时就触发搜索页加载。
+    @State private var visitedTabs: Set<Int> = [0]
+    @State private var visitedSearchSources: Set<SearchSource> = [.radarr]
     @ObservedObject private var searchMode = SearchModeState.shared
 
     var body: some View {
@@ -59,23 +63,52 @@ struct MainTabView: View {
                 Text("搜索").tag(2)
                 Text("设置").tag(3)
             }.pickerStyle(.segmented).padding(.horizontal).padding(.vertical, 6)
-            switch selectedTab {
-            case 1: StatsView()
-            case 2:
-                switch searchMode.source {
-                case .radarr: RadarrSearchView()
-                case .ppv141: SearchView()
+            ZStack {
+                segment(0) { TorrentListView(isActive: selectedTab == 0) }
+                segment(1) { StatsView(isActive: selectedTab == 1) }
+                segment(2) {
+                    ZStack {
+                        if visitedSearchSources.contains(.radarr) {
+                            RadarrSearchView(isActive: selectedTab == 2 && searchMode.source == .radarr)
+                                .opacity(searchMode.source == .radarr ? 1 : 0)
+                                .allowsHitTesting(searchMode.source == .radarr)
+                                .accessibilityHidden(searchMode.source != .radarr)
+                        }
+                        if visitedSearchSources.contains(.ppv141) {
+                            SearchView(isActive: selectedTab == 2 && searchMode.source == .ppv141)
+                                .opacity(searchMode.source == .ppv141 ? 1 : 0)
+                                .allowsHitTesting(searchMode.source == .ppv141)
+                                .accessibilityHidden(searchMode.source != .ppv141)
+                        }
+                    }
                 }
-            case 3: SettingsView(onLogout: onLogout)
-            default: TorrentListView()
+                segment(3) { SettingsView(onLogout: onLogout, isActive: selectedTab == 3) }
             }
         }
         .tint(.blue)
         .onAppear {
-            if let tab = initialTab { selectedTab = tab }
+            if let tab = initialTab {
+                selectedTab = tab
+                visitedTabs.insert(tab)
+            }
         }
-        .onChange(of: selectedTab) { _, _ in
+        .onChange(of: selectedTab) { _, tab in
+            visitedTabs.insert(tab)
             AppHaptics.light()
+        }
+        .onChange(of: searchMode.source) { _, source in
+            visitedSearchSources.insert(source)
+        }
+    }
+
+    @ViewBuilder
+    private func segment<Content: View>(_ tab: Int, @ViewBuilder content: () -> Content) -> some View {
+        if visitedTabs.contains(tab) {
+            content()
+                .opacity(selectedTab == tab ? 1 : 0)
+                .allowsHitTesting(selectedTab == tab)
+                .accessibilityHidden(selectedTab != tab)
+                .zIndex(selectedTab == tab ? 1 : 0)
         }
     }
 }

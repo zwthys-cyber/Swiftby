@@ -2,6 +2,8 @@ import SwiftUI
 
 struct SettingsView: View {
     let onLogout: () -> Void
+    /// 分段保活后重新可见时刷新服务器/集成状态
+    var isActive: Bool = true
 
     @State private var appVersion: String = ""
     @State private var buildNumber: String = ""
@@ -132,6 +134,9 @@ struct SettingsView: View {
             .listStyle(.insetGrouped)
             .navigationTitle(OrbixStrings.navSettings)
             .onAppear { loadInfo() }
+            .onChange(of: isActive) { _, active in
+                if active { loadInfo() }
+            }
         }
     }
 

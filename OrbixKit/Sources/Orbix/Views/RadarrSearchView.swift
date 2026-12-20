@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct RadarrSearchView: View {
+    /// 分段保活后重新可见时刷新配置状态
+    var isActive: Bool = true
     @State private var query = ""
     @State private var movies: [RadarrMovie] = []
     @State private var isLoading = false
@@ -51,6 +53,9 @@ struct RadarrSearchView: View {
             )
             .onChange(of: query) { _, _ in debounceSearch() }
             .onAppear { isConfigured = RadarrConfig.load().isConfigured }
+            .onChange(of: isActive) { _, active in
+                if active { isConfigured = RadarrConfig.load().isConfigured }
+            }
             .onReceive(NotificationCenter.default.publisher(for: Notification.Name("orbix.radarrLibraryChanged"))) { _ in
                 debounceSearch()
             }
