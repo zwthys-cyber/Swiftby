@@ -1,9 +1,9 @@
 import Foundation
 
 enum NetworkTimeout {
-    static let brief: TimeInterval = 3
+    static let brief: TimeInterval = 15
     static let standard: TimeInterval = 8
-    static let login: TimeInterval = 5
+    static let login: TimeInterval = 10
     static let download: TimeInterval = 30
 }
 

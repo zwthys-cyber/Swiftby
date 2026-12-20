@@ -22,7 +22,8 @@ actor QBitApi {
                 port: UserDefaults.standard.integer(forKey: "qbit_port"),
                 username: UserDefaults.standard.string(forKey: "qbit_username") ?? "",
                 password: UserDefaults.standard.string(forKey: "qbit_password") ?? "",
-                https: UserDefaults.standard.bool(forKey: "qbit_https")
+                https: UserDefaults.standard.bool(forKey: "qbit_https"),
+                path: UserDefaults.standard.string(forKey: "qbit_path") ?? ""
             )
             setActiveServer(config)
             removeLegacyKeys()
@@ -34,7 +35,8 @@ actor QBitApi {
             port: Int(KeychainService.loadString(forKey: "qbit_port") ?? "") ?? 0,
             username: KeychainService.loadString(forKey: "qbit_username") ?? "",
             password: KeychainService.loadString(forKey: "qbit_password") ?? "",
-            https: KeychainService.loadString(forKey: "qbit_https") == "true"
+            https: KeychainService.loadString(forKey: "qbit_https") == "true",
+            path: KeychainService.loadString(forKey: "qbit_path") ?? ""
         )
     }
 
@@ -51,6 +53,7 @@ actor QBitApi {
         KeychainService.saveString(config.username, forKey: "qbit_username")
         KeychainService.saveString(config.password, forKey: "qbit_password")
         KeychainService.saveString(config.https ? "true" : "false", forKey: "qbit_https")
+        KeychainService.saveString(config.path, forKey: "qbit_path")
         removeLegacyKeys()
     }
 
@@ -96,7 +99,7 @@ actor QBitApi {
         mainSnapshot = SyncSnapshot()
         peerSnapshots.removeAll()
         session.configuration.httpCookieStorage?.removeCookies(since: .distantPast)
-        for key in ["qbit_name", "qbit_host", "qbit_port", "qbit_username", "qbit_password", "qbit_https"] {
+        for key in ["qbit_name", "qbit_host", "qbit_port", "qbit_username", "qbit_password", "qbit_https", "qbit_path"] {
             KeychainService.delete(key: key)
         }
         removeLegacyKeys()
@@ -109,7 +112,7 @@ actor QBitApi {
     }
 
     private func removeLegacyKeys() {
-        let keys = ["qbit_name", "qbit_host", "qbit_port", "qbit_username", "qbit_password", "qbit_https"]
+        let keys = ["qbit_name", "qbit_host", "qbit_port", "qbit_username", "qbit_password", "qbit_https", "qbit_path"]
         for key in keys {
             UserDefaults.standard.removeObject(forKey: key)
         }
@@ -131,7 +134,8 @@ actor QBitApi {
             port: port,
             username: username,
             password: password,
-            https: https
+            https: https,
+            path: KeychainService.loadString(forKey: "qbit_path") ?? UserDefaults.standard.string(forKey: "qbit_path") ?? ""
         )
 
         setActiveServer(config)
@@ -140,14 +144,14 @@ actor QBitApi {
     }
 
     // MARK: - URL Building
-    static func buildUrl(host: String, port: Int, https: Bool) -> String {
-        ServerConfig(name: "", host: host, port: port, username: "", password: "", https: https).url
+    static func buildUrl(host: String, port: Int, https: Bool, path: String = "") -> String {
+        ServerConfig(name: "", host: host, port: port, username: "", password: "", https: https, path: path).url
     }
 
     func apiUrl(_ path: String) -> URL? {
-        guard let server = activeServer else { return nil }
-        let base = Self.buildUrl(host: server.host, port: server.port, https: server.https)
-        return URL(string: "\(base)\(path)")
+        guard let server = activeServer, !server.url.isEmpty else { return nil }
+        // server.url 已包含反向代理子路径，不能用 host/port 重新拼
+        return URL(string: "\(server.url)\(path)")
     }
 
     // MARK: - Auth

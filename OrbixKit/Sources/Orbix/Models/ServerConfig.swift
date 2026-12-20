@@ -12,6 +12,32 @@ struct ServerConfig: Codable, Identifiable, Equatable {
     /// 反向代理子路径，如 /qbittorrent；旧存档没有此字段时解码为 ""
     var path: String = ""
 
+    init(name: String, host: String, port: Int, username: String, password: String, https: Bool, path: String = "") {
+        self.name = name
+        self.host = host
+        self.port = port
+        self.username = username
+        self.password = password
+        self.https = https
+        self.path = path
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case name, host, port, username, password, https, path
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        name = try container.decode(String.self, forKey: .name)
+        host = try container.decode(String.self, forKey: .host)
+        port = try container.decode(Int.self, forKey: .port)
+        username = try container.decode(String.self, forKey: .username)
+        password = try container.decode(String.self, forKey: .password)
+        https = try container.decode(Bool.self, forKey: .https)
+        // 合成的 Decodable 不会用属性默认值，旧存档缺 path 必须显式兜底
+        path = try container.decodeIfPresent(String.self, forKey: .path) ?? ""
+    }
+
     var url: String {
         guard (1...65535).contains(port) else { return "" }
         let scheme = https ? "https" : "http"
