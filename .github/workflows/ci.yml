@@ -1,111 +1,72 @@
-name: "Build 🔨"
-
+name: Swiftby · Swiftfin + Orbix
 on:
-  schedule:
-    - cron: '0 0 * * *'
+  workflow_dispatch:
   push:
-    branches: [ main ]
-    paths:
-      - '**'
-      - '!Translations/*.lproj/**'
-      - 'Translations/en.lproj/**'
-  pull_request:
-    types:
-      - opened
-      - reopened
-      - synchronize
-      - ready_for_review
-    branches: [ main ]
-
+    branches: [main, integration/orbix]
+    paths-ignore: ['**.md']
 permissions:
   contents: read
-
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  group: swiftby-orbix-${{ github.ref }}
   cancel-in-progress: true
-
 jobs:
-  build:
-    name: "Build 🔨"
-    if: github.event.pull_request.draft == false
-    strategy:
-      fail-fast: false
-      matrix:
-        scheme:
-          - "Swiftfin"
-          - "Swiftfin tvOS"
-
+  tests:
     runs-on: xcode-27
-
-    env:
-      XCODE_VERSION: "27.1"
-      FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: "120"
-      FASTLANE_XCODEBUILD_SETTINGS_RETRIES: "2"
-
+    timeout-minutes: 30
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
+      - uses: actions/checkout@v7
         with:
-          ruby-version: '3.3'
-          bundler-cache: true
-
-      - name: Install Homebrew dependencies
-        run: brew bundle --file Brewfile
-
-      - name: Restore Swift packages
-        id: swift-packages
-        uses: actions/cache/restore@v6
-        with:
-          path: |
-            build/SourcePackages/checkouts
-            build/SourcePackages/repositories
-            build/SourcePackages/artifacts
-            build/SourcePackages/workspace-state.json
-          key: spm-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.XCODE_VERSION }}-${{ matrix.scheme }}-${{ hashFiles('Swiftfin.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
-          restore-keys: |
-            spm-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.XCODE_VERSION }}-${{ matrix.scheme }}-
-
-      - name: Build
-        uses: nick-fields/retry@v4
-        env:
-          SCHEME: ${{ matrix.scheme }}
-        with:
-          max_attempts: 3
-          retry_on: error
-          timeout_minutes: 60
-          command: |
-            bundle exec fastlane buildLane \
-              "scheme:$SCHEME" \
-              "xcodeVersion:$XCODE_VERSION"
-
-      - name: Save Swift packages
-        if: ${{ (github.event_name == 'push' || github.event_name == 'schedule') && steps.swift-packages.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v6
-        with:
-          path: |
-            build/SourcePackages/checkouts
-            build/SourcePackages/repositories
-            build/SourcePackages/artifacts
-            build/SourcePackages/workspace-state.json
-          key: ${{ steps.swift-packages.outputs.cache-primary-key }}
-
-      - name: Package unsigned IPA
-        env:
-          SCHEME: ${{ matrix.scheme }}
+          persist-credentials: false
+      - name: Test Orbix and library matching
+        working-directory: OrbixKit
         run: |
-          set -euo pipefail
-          mkdir -p fastlane/build/Payload
-          cp -R fastlane/build/*.xcarchive/Products/Applications/*.app fastlane/build/Payload/
-          cd fastlane/build
-          zip -r -y "$SCHEME-unsigned.ipa" Payload
-
-      - name: Upload unsigned IPA
-        uses: actions/upload-artifact@v7
+          set -eo pipefail
+          latest=$(ls -d /Applications/Xcode_[0-9]*.app | grep -v beta | sort -V | tail -1)
+          sudo xcode-select -s "$latest/Contents/Developer"
+          xcodebuild -list
+          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for runtime,devices in json.load(sys.stdin)["devices"].items() if "iOS" in runtime for d in devices if "iPhone" in d["name"]))')
+          xcodebuild test -scheme Orbix -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO | tee "$RUNNER_TEMP/tests.log" | grep -E 'Test Case|Executed |error:|TEST |Failure|failed' || { tail -45 "$RUNNER_TEMP/tests.log"; exit 1; }
+  archive:
+    runs-on: xcode-27
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v7
         with:
-          name: ${{ matrix.scheme }}-unsigned
-          path: fastlane/build/*-unsigned.ipa
+          persist-credentials: false
+      - name: Select Xcode
+        run: |
+          latest=$(ls -d /Applications/Xcode_[0-9]*.app | grep -v beta | sort -V | tail -1)
+          sudo xcode-select -s "$latest/Contents/Developer"
+          xcodebuild -version
+      - uses: actions/cache@v6
+        with:
+          path: ~/Library/Developer/Xcode/DerivedData/Swiftby/SourcePackages
+          key: swiftby-spm-${{ hashFiles('**/Package.resolved') }}
+      - name: Compile iPhone archive
+        run: |
+          set -eo pipefail
+          xcodebuild archive -project Swiftfin.xcodeproj -scheme Swiftfin -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Swiftby.xcarchive" \
+            -derivedDataPath "$HOME/Library/Developer/Xcode/DerivedData/Swiftby" \
+            -skipMacroValidation -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO \
+            PRODUCT_BUNDLE_IDENTIFIER=com.swiftby.player MARKETING_VERSION=2.0.0 \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" | tee "$RUNNER_TEMP/build.log" | awk '/error:|fatal:|ARCHIVE|Fetching|Resolving|failed|^CompileSwift / {print; fflush()}' || { tail -50 "$RUNNER_TEMP/build.log"; exit 1; }
+      - name: Verify and package
+        run: |
+          mkdir Payload
+          app=Payload/Swiftfin.app
+          ditto "$RUNNER_TEMP/Swiftby.xcarchive/Products/Applications/Swiftfin.app" "$app"
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.swiftby.player
+          test "$(plutil -extract CFBundleDisplayName raw "$app/Info.plist")" = Swiftby
+          xcrun lipo -verify_arch arm64 "$app/Swiftfin"
+          zip -qry Swiftby-Orbix.ipa Payload
+          unzip -tq Swiftby-Orbix.ipa
+          shasum -a 256 Swiftby-Orbix.ipa > SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Swiftby-Orbix-iPhone
+          path: |
+            Swiftby-Orbix.ipa
+            SHA256SUMS
           if-no-files-found: error
           compression-level: 0
