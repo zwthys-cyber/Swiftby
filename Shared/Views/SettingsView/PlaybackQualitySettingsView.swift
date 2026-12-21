@@ -126,6 +126,8 @@ struct PlaybackQualitySettingsView: View {
                 VStack(alignment: .leading) {
                     Text(L10n.forceDVHDRTranscodeMessage)
 
+                    Text(L10n.forceHDRTranscodeCrossReference)
+
                     if !UIDevice.PlaybackCapabilities.isDeviceHDRCapable {
                         Label(L10n.deviceHDRWarning, systemImage: "exclamationmark.circle.fill")
                             .labelStyle(.sectionFooterWithImage(imageStyle: .orange))

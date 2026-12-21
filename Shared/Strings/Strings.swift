@@ -2202,6 +2202,15 @@ internal enum L10n {
   internal static let yes = L10n.tr("Localizable", "yes", fallback: "Yes")
   /// Zoom
   internal static let zoom = L10n.tr("Localizable", "zoom", fallback: "Zoom")
+  /// HDR output (MPV)
+  internal static let hdrOutputMPV = L10n.tr("Localizable", "hdrOutputMPV", fallback: "HDR output (MPV)")
+
+  /// Applies to the MPV player only and takes effect from the next playback. To make the server tone-map HDR instead, use the force HDR transcode option in Playback Quality.
+  internal static let hdrOutputMPVFooter = L10n.tr("Localizable", "hdrOutputMPVFooter", fallback: "Applies to the MPV player only and takes effect from the next playback. To make the server tone-map HDR instead, use the force HDR transcode option in Playback Quality.")
+
+  /// This controls what the server sends. HDR output rendering in the MPV player is configured under Video Player settings.
+  internal static let forceHDRTranscodeCrossReference = L10n.tr("Localizable", "forceHDRTranscodeCrossReference", fallback: "This controls what the server sends. HDR output rendering in the MPV player is configured under Video Player settings.")
+
 }
 
 extension L10n {

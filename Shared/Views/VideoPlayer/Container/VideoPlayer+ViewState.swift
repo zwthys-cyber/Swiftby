@@ -604,7 +604,9 @@ extension VideoPlayer {
             panHandlingAction = nil
             #endif
 
-            fitVideo()
+            // Keep the user's persisted aspect mode across item changes;
+            // only the pinch zoom resets for the new item.
+            resetZoom()
         }
 
         private func playbackRequestStatusDidChange(_ status: MediaSession.PlaybackRequestStatus) {

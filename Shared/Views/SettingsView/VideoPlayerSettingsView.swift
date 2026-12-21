@@ -147,10 +147,12 @@ struct VideoPlayerSettingsView: View {
 
     @ContentBuilder
     private var playbackSettings: some View {
-        Section(L10n.playback) {
+        Section {
+
             PlatformPicker(L10n.player, selection: $mediaPlayerType)
 
-            PlatformPicker("HDR", selection: $hdrMode)
+            PlatformPicker(L10n.hdrOutputMPV, selection: $hdrMode)
+                .disabled(mediaPlayerType != .mpv)
 
             ChevronButton(L10n.playbackQuality) {
                 router.route(to: .playbackQualitySettings)
@@ -159,6 +161,10 @@ struct VideoPlayerSettingsView: View {
             #if os(iOS)
             Toggle(L10n.automaticPictureInPicture, isOn: $automaticPictureInPicture)
             #endif
+        } header: {
+            Text(L10n.playback)
+        } footer: {
+            Text(L10n.hdrOutputMPVFooter)
         }
     }
 

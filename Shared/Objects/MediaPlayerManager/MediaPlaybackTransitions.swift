@@ -29,7 +29,10 @@ final class MediaPlaybackTransitions {
     func sceneDidEnterBackground() {
         cancelBackgroundPause()
 
+        // Only pause established playback. Pausing a loading/preparing
+        // session would strand it paused when returning to the foreground.
         guard let mediaSession,
+              mediaSession.state == .playback,
               !mediaSession.isRemotePlayback,
               mediaSession.item.mediaType != .audio,
               Defaults[.VideoPlayer.Transition.pauseOnBackground] else { return }
@@ -55,7 +58,7 @@ final class MediaPlaybackTransitions {
                 }
             }
 
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, mediaSession?.state == .playback else { return }
 
             mediaSession?.setPlaybackRequestStatus(status: .paused)
         }

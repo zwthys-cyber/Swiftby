@@ -127,6 +127,8 @@ final class MediaSession {
     @ObservationIgnored
     private var resolutionTask: AnyCancellable?
     @ObservationIgnored
+    private var startupWatchdogTask: AnyCancellable?
+    @ObservationIgnored
     private var queueAdvanceTask: AnyCancellable?
     @ObservationIgnored
     private var seekDispatchTask: AnyCancellable?
@@ -313,6 +315,7 @@ final class MediaSession {
         core.cancelAll()
         playbackTransitions.reset()
         resolutionTask = nil
+        startupWatchdogTask = nil
         queueAdvanceTask = nil
         isAdvancingQueue = false
 
@@ -379,8 +382,32 @@ final class MediaSession {
         }
 
         resolutionTask = task.asAnyCancellable()
+        scheduleStartupWatchdog(id: id)
 
         return task
+    }
+
+    /// Startup watchdog: resolving or preparing for over 20 seconds without
+    /// becoming ready is treated as a load failure so the error alert (with
+    /// retry) appears instead of an endless spinner. Buffering during
+    /// established playback (state == .playback) is not affected.
+    private func scheduleStartupWatchdog(id: UUID) {
+        startupWatchdogTask = Task { [weak self] in
+            do {
+                try await Task.sleep(for: .seconds(20))
+            } catch {
+                return
+            }
+
+            guard let self,
+                  resolutionID == id,
+                  state == .loadingItem || state == .preparing,
+                  !playbackState.isReady else { return }
+
+            logger.error("Playback startup timed out")
+            fail(URLError(.timedOut))
+        }
+        .asAnyCancellable()
     }
 
     @Function(\Action.Cases._resolve)
@@ -474,6 +501,7 @@ final class MediaSession {
         transferTask = nil
         resolutionID = UUID()
         resolutionTask = nil
+        startupWatchdogTask = nil
         queueAdvanceTask = nil
         isAdvancingQueue = false
         playbackTransitions.reset()
@@ -582,6 +610,7 @@ final class MediaSession {
     }
 
     private func beginPlayback() {
+        startupWatchdogTask = nil
         _beginPlayback()
     }
 
