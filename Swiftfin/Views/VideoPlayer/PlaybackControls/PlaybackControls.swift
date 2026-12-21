@@ -59,11 +59,17 @@ extension VideoPlayer {
                     .offset(y: viewState.isPresentingControls ? 0 : -20)
             } buttons: {
                 PlaybackButtons()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                        viewState.subtitleButtonsHeight = $0
+                    }
                     .isVisible(viewState.visibleElements.contains(.playbackButtons))
                     .enabled(viewState.visibleElements.contains(.playbackButtons))
                     .allowsHitTesting(viewState.visibleElements.contains(.playbackButtons))
             } progress: {
                 PlaybackProgress()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                        viewState.subtitleProgressHeight = $0
+                    }
                     .animation(nil, value: viewState.layoutSize.width)
                     .animation(nil, value: viewState.systemInsets.leading)
                     .animation(nil, value: viewState.systemInsets.trailing)

@@ -33,6 +33,8 @@ extension VideoPlayer {
         var supplementHeight: CGFloat = 0
         var supplementVisibleHeight: CGFloat = 0
         var playbackButtonsInsets: EdgeInsets = .zero
+        var subtitleProgressHeight: CGFloat = 0
+        var subtitleButtonsHeight: CGFloat = 92
         #endif
 
         enum Presentation: Equatable {

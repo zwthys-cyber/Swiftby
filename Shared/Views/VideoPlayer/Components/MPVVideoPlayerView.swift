@@ -14,6 +14,9 @@ struct MPVVideoPlayerView: View {
     @Environment(\.scenePhase)
     private var scenePhase
 
+    @Environment(VideoPlayer.ViewState.self) private var controls
+    @Environment(MediaSession.self) private var session
+
     let player: MPVPlayer
     let textSubtitles: TextSubtitlePresentation
     let layout: VideoPlayer.VideoLayout
@@ -48,7 +51,12 @@ struct MPVVideoPlayerView: View {
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
             .overlay {
                 if !isPictureInPictureActive, let snapshot = textSubtitles.snapshot {
-                    TextSubtitleOverlay(snapshot: snapshot, videoLayout: layout, reportCaptions: nil)
+                    TextSubtitleOverlay(
+                        snapshot: snapshot, videoLayout: layout,
+                        controls: controls,
+                        dual: (session.playbackItem?.selectedSecondarySubtitleStreamIndex ?? -1) >= 0,
+                        reportCaptions: nil
+                    )
                 }
             }
             .modifier(

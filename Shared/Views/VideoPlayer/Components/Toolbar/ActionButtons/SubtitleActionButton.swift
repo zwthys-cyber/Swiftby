@@ -14,7 +14,6 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
 
     struct Subtitles: View {
 
-        @Environment(VideoPlayer.ViewState.self) private var viewState
         @Environment(MediaSession.self)
         private var mediaSession
 
@@ -35,13 +34,6 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
         var body: some View {
             if let playbackItem = mediaSession.playbackItem {
                 Menu {
-                    #if os(iOS)
-                    Button {
-                        viewState.showsSubtitleSearch = true
-                    } label: {
-                        Label("搜索字幕", systemImage: "magnifyingglass")
-                    }
-                    #endif
                     SubtitleOptions(
                         activeProfileID: $activeProfileID,
                         playbackItem: playbackItem,
@@ -75,6 +67,7 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
     }
 
     private struct SubtitleOptions: View {
+        @Environment(VideoPlayer.ViewState.self) private var viewState
 
         @Binding
         var activeProfileID: String
@@ -86,6 +79,7 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
             (secondary ? playbackItem.secondarySubtitleStreams : playbackItem.subtitleStreams)
                 .filter { ($0.index ?? -1) >= 0 }
                 .filter { !secondary || $0.index != playbackItem.subtitleTrackIndex(secondary: false) }
+                .sorted { $0.chineseSubtitleLabel.contains("中文") && !$1.chineseSubtitleLabel.contains("中文") }
         }
 
         private var isEnabled: Binding<Bool> {
@@ -170,6 +164,17 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
                 if playbackItem.supportsSecondarySubtitles {
                     trackPicker(L10n.secondarySubtitles, secondary: true)
                 }
+
+                #if os(iOS)
+                Button {
+                    viewState.showsSubtitleSearch = true
+                } label: {
+                    Label("搜索字幕", systemImage: "magnifyingglass")
+                }
+                if playbackItem.mediaSession?.player is MediaPlayerOffsetProviding, !playbackItem.subtitleStreams.isEmpty {
+                    SubtitleOffset()
+                }
+                #endif
 
                 if SystemSettings.captionStyles.canOpen {
                     Menu {

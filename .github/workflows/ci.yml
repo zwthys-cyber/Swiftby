@@ -25,7 +25,7 @@ jobs:
       - name: Test player gestures, HDR and subtitle names
         run: |
           xcrun --sdk macosx swiftc Swiftfin/Views/VideoPlayer/Gestures/PlayerPanPolicy.swift \
-            Shared/Objects/HDRSignalCheck.swift Shared/Objects/SubtitleLanguageName.swift Tools/PlayerGestures/main.swift -o "$RUNNER_TEMP/player-gestures"
+            Shared/Objects/HDRSignalCheck.swift Shared/Objects/SubtitleBands.swift Shared/Objects/SubtitleLanguageName.swift Swiftfin/Views/VideoPlayer/SubHDListing.swift Tools/PlayerGestures/main.swift -o "$RUNNER_TEMP/player-gestures"
           "$RUNNER_TEMP/player-gestures"
       - name: Build Orbix tests
         working-directory: OrbixKit

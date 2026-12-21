@@ -42,3 +42,27 @@ precondition(SubtitleLanguageName.chinese(code: "eng", title: "SDH", fallback: n
 precondition(SubtitleLanguageName.chinese(code: "spa", title: "Latin American", fallback: nil) == "西班牙语（拉美）")
 precondition(SubtitleLanguageName.chinese(code: "spa", title: "Castilian", fallback: nil) == "西班牙语（西班牙）")
 precondition(SubtitleLanguageName.chinese(code: "fre", title: nil, fallback: nil).contains("法"))
+
+let listing = #"<div class="view-text"><a href='/a/abc123'>Example 2026</a></div><span>简体</span><span>双语</span><span>SRT</span>"#
+let hits = try SubHDListing.parse(listing + listing + #"<div class="view-text"><a href='https://example.com'>Fake</a></div><span>简体</span>"#)
+precondition(hits.count == 1 && hits[0].tags == ["简体", "双语", "SRT"])
+precondition(hits[0].url.absoluteString == "https://subhd.tv/a/abc123")
+precondition(SubHDListing.searchURL(title: "The Odyssey", year: 2026)?.absoluteString == "https://subhd.tv/search/The%20Odyssey%202026")
+
+for size in [CGSize(width: 375, height: 812), CGSize(width: 844, height: 390), CGSize(width: 160, height: 90)] {
+    let bands = SubtitleBands(size: size, top: 8, bottom: 16, side: 10, buttonsCenter: nil, buttonsHeight: 0, dual: true)
+    precondition(bands.upper.minY == 8 && bands.lower.maxY == size.height - 16)
+    precondition(bands.upper.maxY + 12 <= bands.lower.minY)
+    precondition(bands.upper.height > 0 && bands.lower.height > 0)
+}
+for bottom: CGFloat in [90, 150] {
+    let bands = SubtitleBands(size: CGSize(width: 844, height: 390), top: 64, bottom: bottom,
+                              side: 44, buttonsCenter: 195, buttonsHeight: 92, dual: true)
+    precondition(bands.upper.maxY <= 145 && bands.lower.maxY <= 390 - bottom)
+    precondition(bands.lower.minY >= 245 || bands.lower.maxY <= 145)
+    precondition(bands.upper.maxY + 12 <= bands.lower.minY && bands.lower.height >= 24)
+}
+let single = SubtitleBands(size: CGSize(width: 375, height: 812), top: 50, bottom: 36, side: 20,
+                           buttonsCenter: nil, buttonsHeight: 0, dual: false)
+precondition(single.upper.isEmpty && single.lower.height == 726)
+print("Subtitle layout and web listing checks passed")
