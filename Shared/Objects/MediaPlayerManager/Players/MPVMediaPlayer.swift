@@ -19,7 +19,29 @@ final class MPVMediaPlayer {
     let displayTitle = MediaPlayerType.mpv.displayTitle
     let playbackProfile = PlaybackProfile.local(.mpv)
 
-    let player = MPVPlayer(configuration: .init(audio: .init(audioSession: .hostManaged)))
+    // Generous demuxer cache + rebuffer cushion: after a long pause the idle
+    // HTTP connection is often dead, and resuming into a 1s rebuffer target
+    // caused repeated cache underruns (visible judder) on high-bitrate AV1.
+    // cache-pause stays enabled inside MPVUI; these values make resume wait
+    // for a real cushion instead of stuttering. Reconnect options let lavf
+    // reopen a dropped HTTP stream transparently.
+    let player = MPVPlayer(
+        configuration: .init(
+            additionalOptions: [
+                "network-timeout": "20",
+                "stream-lavf-o": "reconnect=1,reconnect_streamed=1,reconnect_delay_max=5",
+            ],
+            audio: .init(audioSession: .hostManaged),
+            cache: .init(
+                mode: .enabled,
+                maximumBytes: 256 * 1024 * 1024,
+                maximumBackBytes: 64 * 1024 * 1024
+            ),
+            initialBufferDuration: .seconds(2),
+            networkCacheDuration: .seconds(30),
+            rebufferDuration: .seconds(3)
+        )
+    )
     private let textSubtitles = TextSubtitlePresentation()
 
     @ObservationIgnored
@@ -60,6 +82,9 @@ final class MPVMediaPlayer {
     private var appliedAudioOffset: Duration?
     @ObservationIgnored
     private var appliedSubtitleOffsets: [MPVSubtitleRole: Duration] = [:]
+
+    @ObservationIgnored
+    private var pausedAt: Date?
 
     @ObservationIgnored
     private var automaticPiPRequested = false
@@ -127,6 +152,18 @@ extension MPVMediaPlayer: VideoMediaPlayer {
         }
 
         pendingPlaybackStatus = .playing
+
+        // After a long pause the HTTP connection and decoder session may be
+        // stale; resuming in place produced frame-drop judder. An exact seek
+        // to the current position forces a reconnect + rebuffer (cache-pause
+        // waits for the rebuffer cushion) before playback restarts.
+        if let pausedAt, Date().timeIntervalSince(pausedAt) > 90,
+           player.isSeekable, player.position > .zero,
+           loadedItem?.baseItem.isLiveStream != true
+        {
+            player.seek(to: player.position)
+        }
+        pausedAt = nil
         player.play()
     }
 
@@ -136,6 +173,7 @@ extension MPVMediaPlayer: VideoMediaPlayer {
         }
 
         pendingPlaybackStatus = .paused
+        pausedAt = Date()
         player.pause()
     }
 
@@ -233,6 +271,7 @@ extension MPVMediaPlayer: VideoMediaPlayer {
         subtitleLoads.removeAll()
 
         pendingPlaybackStatus = nil
+        pausedAt = nil
         observedState = .idle
         observedPaused = true
         observedPlayback = PlaybackState()
