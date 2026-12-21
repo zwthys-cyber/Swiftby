@@ -21,11 +21,6 @@ struct TorrentListView: View {
     @State private var showErrorToast = false
     @State private var errorToastMessage = ""
     @State private var searchText = ""
-    /// 待确认「删除任务及文件」的种子（全滑/长按都先确认，不直接删）
-    @State private var pendingDeleteFiles: TorrentInfo?
-    /// 最近一次列表加载失败原因；无数据时显示错误态，有数据时显示横幅
-    @State private var loadError: String?
-    @State private var isBatchProcessing = false
     @Environment(\.scenePhase) private var scenePhase
 
     enum TorrentFilter: CaseIterable {
@@ -72,8 +67,6 @@ struct TorrentListView: View {
             ZStack {
                 if isLoading {
                     loadingContent
-                } else if torrents.isEmpty, let loadError {
-                    errorContent(loadError)
                 } else if filteredTorrents.isEmpty {
                     emptyContent
                 } else {
@@ -116,12 +109,7 @@ struct TorrentListView: View {
                 refreshSuppressed = newPhase != .active
             }
             .safeAreaInset(edge: .top, spacing: 0) {
-                VStack(spacing: 0) {
-                    if let loadError, !torrents.isEmpty {
-                        errorBanner(loadError)
-                    }
-                    filterBar
-                }
+                filterBar
             }
         }
         .sheet(isPresented: $showAddTorrent) {
@@ -137,24 +125,7 @@ struct TorrentListView: View {
                 Button(OrbixStrings.btnDeleteTaskOnly, role: .destructive) { executeBatchDelete(deleteFiles: false) }
                 Button(OrbixStrings.btnCancel, role: .cancel) {}
             } message: {
-                Text(String(format: OrbixStrings.infoBatchDeleteConfirm, selectedHashes.count)
-                     + String(localized: "选择「删除任务及文件」将同时删除全部文件，此操作不可恢复。", bundle: .module, comment: "Batch delete files irreversible"))
-        }
-        .confirmationDialog(
-            OrbixStrings.btnDeleteTaskFiles,
-            isPresented: Binding(get: { pendingDeleteFiles != nil },
-                                 set: { if !$0 { pendingDeleteFiles = nil } }),
-            titleVisibility: .visible,
-            presenting: pendingDeleteFiles
-        ) { torrent in
-            Button(OrbixStrings.btnDeleteTaskFiles, role: .destructive) {
-                pendingDeleteFiles = nil
-                executeSingleAction(.deleteFiles, torrent)
-            }
-            Button(OrbixStrings.btnCancel, role: .cancel) { pendingDeleteFiles = nil }
-        } message: { torrent in
-            Text(String(format: String(localized: "将删除「%@」（%@）的任务和全部文件，此操作不可恢复。", bundle: .module, comment: "Delete task and files confirmation"),
-                        torrent.name, formatBytes(torrent.size)))
+                Text(String(format: OrbixStrings.infoBatchDeleteConfirm, selectedHashes.count))
         }
         .toast(isPresented: $showErrorToast, type: .error, message: errorToastMessage)
     }
@@ -206,29 +177,14 @@ struct TorrentListView: View {
 
     @ViewBuilder
     private func torrentRowView(_ torrent: TorrentInfo) -> some View {
-        let isProcessing = processingAction == torrent.hash
         let row = TorrentRow(torrent: torrent)
-            .overlay(alignment: .trailing) {
-                if isProcessing {
-                    ProgressView()
-                        .controlSize(.small)
-                        .padding(.trailing, 4)
-                }
-            }
-            .opacity(isProcessing ? 0.55 : 1)
-            .disabled(isProcessing)
-            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                 Button(role: .destructive) {
-                    pendingDeleteFiles = torrent
+                    executeSingleAction(.deleteFiles, torrent)
                 } label: {
-                    Label(OrbixStrings.btnDeleteTaskFiles, systemImage: "trash.fill")
+                    Label(OrbixStrings.btnDelete, systemImage: "trash")
                 }
-                Button(role: .destructive) {
-                    executeSingleAction(.deleteTask, torrent)
-                } label: {
-                    Label(OrbixStrings.btnDeleteTaskOnly, systemImage: "trash")
-                }
-                .tint(.orange)
+
             }
             .swipeActions(edge: .leading) {
                 Button {
@@ -309,68 +265,16 @@ struct TorrentListView: View {
     @ViewBuilder
     private var emptyContent: some View {
         if !searchText.isEmpty {
-            EmptyStateView(
-                icon: "magnifyingglass",
-                title: String(format: String(localized: "没有找到「%@」", bundle: .module, comment: "No search results"), searchText),
-                subtitle: String(localized: "换个关键词，或清除搜索查看全部任务。", bundle: .module, comment: "Clear search hint"),
-                actionTitle: String(localized: "清除搜索", bundle: .module, comment: "Clear search"),
-                action: { searchText = "" }
-            )
-        } else if filter != .all {
-            EmptyStateView(
-                icon: "line.3.horizontal.decrease.circle",
-                title: OrbixStrings.msgNoMatchingTorrents,
-                subtitle: String(localized: "当前筛选下没有任务，清除筛选查看全部。", bundle: .module, comment: "Clear filter hint"),
-                actionTitle: String(localized: "清除筛选", bundle: .module, comment: "Clear filter"),
-                action: { withAnimation(.snappy) { filter = .all } }
-            )
+            ContentUnavailableView.search(text: searchText)
         } else {
             EmptyStateView(
-                icon: "tray",
-                title: OrbixStrings.msgNoTorrents,
-                subtitle: String(localized: "点击右上角 + 添加新任务，或去搜索发现资源。", bundle: .module, comment: "No torrents hint"),
-                actionTitle: OrbixStrings.navAddTorrent,
-                action: { showAddTorrent = true },
-                secondaryActionTitle: String(localized: "去发现", bundle: .module, comment: "Go discover"),
-                secondaryAction: {
-                    NotificationCenter.default.post(name: Notification.Name("orbix.switchSegment"), object: 2)
-                }
+                icon: filter == .all ? "tray" : "line.3.horizontal.decrease.circle",
+                title: filter == .all ? OrbixStrings.msgNoTorrents : OrbixStrings.msgNoMatchingTorrents,
+                subtitle: filter == .all ? String(localized: "点击右上角 + 添加新任务", bundle: .module, comment: "") : String(localized: "尝试切换到其他过滤条件", bundle: .module, comment: ""),
+                actionTitle: filter == .all ? OrbixStrings.navAddTorrent : nil,
+                action: filter == .all ? { showAddTorrent = true } : nil
             )
         }
-    }
-
-    private func errorContent(_ message: String) -> some View {
-        EmptyStateView(
-            icon: "wifi.exclamationmark",
-            title: String(localized: "加载失败", bundle: .module, comment: "Load failed"),
-            subtitle: message,
-            actionTitle: OrbixStrings.btnRetry,
-            action: { isLoading = true; refresh() }
-        )
-    }
-
-    private func errorBanner(_ message: String) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.orange)
-            Text(message)
-                .font(.footnote)
-                .lineLimit(2)
-            Spacer(minLength: 0)
-            Button(OrbixStrings.btnRetry) { refresh() }
-                .font(.footnote.weight(.semibold))
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(Color.orange.opacity(0.14))
-        .accessibilityElement(children: .combine)
-    }
-
-    private func showActionError(_ error: Error) {
-        errorToastMessage = String(format: String(localized: "操作失败：%@", bundle: .module, comment: "Operation failed"),
-                                   FriendlyError.message(for: error))
-        showErrorToast = true
-        AppHaptics.error()
     }
 
     private var isEditing: Bool { editMode == .active }
@@ -548,7 +452,7 @@ struct TorrentListView: View {
         }
 
         Button(role: .destructive) {
-            pendingDeleteFiles = torrent
+            executeSingleAction(.deleteFiles, torrent)
         } label: {
             Label(OrbixStrings.btnDeleteTaskFiles, systemImage: "trash.fill")
         }
@@ -591,16 +495,14 @@ struct TorrentListView: View {
                         }
                     }
                 }
-                await MainActor.run { processingAction = nil }
                 if type != .deleteTask && type != .deleteFiles {
+                    await MainActor.run { processingAction = nil }
                     refresh()
                 }
                 AppHaptics.success()
             } catch {
-                await MainActor.run {
-                    processingAction = nil
-                    showActionError(error)
-                }
+                await MainActor.run { processingAction = nil }
+                AppHaptics.error()
             }
         }
     }
@@ -613,10 +515,6 @@ struct TorrentListView: View {
                 .foregroundStyle(.secondary)
 
             Spacer()
-
-            if isBatchProcessing {
-                ProgressView().controlSize(.small)
-            }
 
             Button {
                 executeBatchAction(.stop)
@@ -642,7 +540,6 @@ struct TorrentListView: View {
             }
             .tint(.red)
         }
-        .disabled(isBatchProcessing)
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -652,7 +549,7 @@ struct TorrentListView: View {
 
     private func executeBatchAction(_ type: SingleActionType) {
         AppHaptics.medium()
-        isBatchProcessing = true
+
         let hashes = selectedHashes.joined(separator: "|")
 
         Task {
@@ -665,31 +562,24 @@ struct TorrentListView: View {
                 default:
                     break
                 }
-                await MainActor.run {
-                    isBatchProcessing = false
-                    selectedHashes.removeAll()
-                }
+                await MainActor.run { selectedHashes.removeAll() }
                 refresh()
                 AppHaptics.success()
             } catch {
-                await MainActor.run {
-                    isBatchProcessing = false
-                    showActionError(error)
-                }
+                AppHaptics.error()
             }
         }
     }
 
     private func executeBatchDelete(deleteFiles: Bool) {
         AppHaptics.heavy()
-        isBatchProcessing = true
+
         let hashes = selectedHashes.joined(separator: "|")
 
         Task {
             do {
                 try await QBitApi.shared.deleteTorrent(hashes, deleteFiles: deleteFiles)
                 await MainActor.run {
-                    isBatchProcessing = false
                     withAnimation(.default) {
                         torrents.removeAll { selectedHashes.contains($0.hash) }
                         selectedHashes.removeAll()
@@ -697,10 +587,7 @@ struct TorrentListView: View {
                 }
                 AppHaptics.success()
             } catch {
-                await MainActor.run {
-                    isBatchProcessing = false
-                    showActionError(error)
-                }
+                AppHaptics.error()
             }
         }
     }
@@ -764,16 +651,14 @@ struct TorrentListView: View {
                     self.isLoading = false
                     self.lastRefreshDate = Date()
                     self.lastErrorMessage = nil
-                    self.loadError = nil
                 }
             } catch {
                 await MainActor.run {
                     self.isLoading = false
                     self.lastRefreshDate = Date()
                     let message = String(format: String(localized: "获取种子列表失败: %@", bundle: .module, comment: "Failed to fetch torrent list: error"), FriendlyError.message(for: error))
-                    self.loadError = message
-                    // 无数据时已有整页错误态，不再叠 toast；有数据时同一错误只弹一次
-                    if !self.torrents.isEmpty, message != self.lastErrorMessage {
+                    // 同一错误只弹一次，避免每轮轮询重复 toast
+                    if message != self.lastErrorMessage {
                         self.lastErrorMessage = message
                         self.errorToastMessage = message
                         self.showErrorToast = true
@@ -791,26 +676,13 @@ struct TorrentListView: View {
         }
         guard !alreadyRefreshing else { return }
         defer { Task { @MainActor in refreshInFlight = false } }
-        do {
-            let list = try await QBitApi.shared.getTorrents()
-            let transfer = try? await QBitApi.shared.getTransferInfo()
-            await MainActor.run {
-                self.torrents = list
-                self.loadError = nil
-                self.lastErrorMessage = nil
-                Task { await MoviePosterStore.shared.refresh(for: list) }
-                self.globalDlSpeed = transfer?.dlInfoSpeed ?? 0
-                self.globalUpSpeed = transfer?.upInfoSpeed ?? 0
-            }
-        } catch {
-            await MainActor.run {
-                let message = String(format: String(localized: "获取种子列表失败: %@", bundle: .module, comment: "Failed to fetch torrent list: error"), FriendlyError.message(for: error))
-                self.loadError = message
-                if !self.torrents.isEmpty {
-                    self.errorToastMessage = message
-                    self.showErrorToast = true
-                }
-            }
+        let list = (try? await QBitApi.shared.getTorrents()) ?? torrents
+        let transfer = try? await QBitApi.shared.getTransferInfo()
+        await MainActor.run {
+            self.torrents = list
+            Task { await MoviePosterStore.shared.refresh(for: list) }
+            self.globalDlSpeed = transfer?.dlInfoSpeed ?? 0
+            self.globalUpSpeed = transfer?.upInfoSpeed ?? 0
         }
     }
 
@@ -832,10 +704,8 @@ struct TorrentListView: View {
                                     try await QBitApi.shared.toggleSpeedLimitsMode()
                                     AppHaptics.success()
                                 } catch {
-                                    await MainActor.run {
-                                        altSpeedEnabled = !newValue
-                                        showActionError(error)
-                                    }
+                                    await MainActor.run { altSpeedEnabled = !newValue }
+                                    AppHaptics.error()
                                 }
                             }
                         }
@@ -855,19 +725,15 @@ struct TorrentListView: View {
                     ulLimitStr: $gUlLimitStr,
                     onApply: {
                         Task {
-                            do {
-                                let dl = Int64(gDlLimitStr) ?? -1
-                                let ul = Int64(gUlLimitStr) ?? -1
-                                if let bytes = speedLimitBytesPerSecond(kilobytesPerSecond: dl) {
-                                    try await QBitApi.shared.setGlobalDownloadLimit(bytes)
-                                }
-                                if let bytes = speedLimitBytesPerSecond(kilobytesPerSecond: ul) {
-                                    try await QBitApi.shared.setGlobalUploadLimit(bytes)
-                                }
-                                AppHaptics.success()
-                            } catch {
-                                await MainActor.run { showActionError(error) }
+                            let dl = Int64(gDlLimitStr) ?? -1
+                            let ul = Int64(gUlLimitStr) ?? -1
+                            if let bytes = speedLimitBytesPerSecond(kilobytesPerSecond: dl) {
+                                try? await QBitApi.shared.setGlobalDownloadLimit(bytes)
                             }
+                            if let bytes = speedLimitBytesPerSecond(kilobytesPerSecond: ul) {
+                                try? await QBitApi.shared.setGlobalUploadLimit(bytes)
+                            }
+                            AppHaptics.success()
                         }
                     }
                 )
