@@ -82,7 +82,7 @@ final class NetworkRegressionTests: XCTestCase {
     }
 
     func testCachedReleaseRetainsIPAAndNotes() throws {
-        let json = #"{"tag_name":"v1.1.4","body":"Fixed","assets":[{"name":"Orbix.ipa","size":100,"browser_download_url":"https://github.com/zwthys-cyber/box/releases/download/v1.1.4/Orbix.ipa"}]}"#
+        let json = #"{"tag_name":"v1.1.4","body":"Fixed","assets":[{"name":"Swiftby-Orbix.ipa","size":100,"browser_download_url":"https://github.com/zwthys-cyber/box/releases/download/v1.1.4/Swiftby-Orbix.ipa"}]}"#
         let release = try JSONDecoder().decode(AppRelease.self, from: Data(json.utf8))
         XCTAssertNotNil(release.ipaUrl)
         XCTAssertEqual(release.ipaSize, 100)
