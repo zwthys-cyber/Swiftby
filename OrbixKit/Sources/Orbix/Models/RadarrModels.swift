@@ -264,7 +264,7 @@ struct RadarrRelease: Codable, Identifiable {
 
     var rejectionReason: String? {
         guard rejected == true else { return nil }
-        let reasons = (rejections ?? []).map(RadarrRejectionTranslator.translate)
+        let reasons = (rejections ?? []).map { RadarrRejectionTranslator.translate($0) }
         return reasons.isEmpty ? String(localized: "资源不符合 Radarr 的匹配或质量要求", bundle: .module, comment: "Release does not meet requirements") : reasons.joined(separator: "\n")
     }
 
@@ -432,7 +432,7 @@ struct RadarrHistoryRecord: Decodable, Identifiable {
     var eventLabel: String {
         switch eventType {
         case "grabbed": return String(localized: "已抓取", bundle: .module, comment: "Grabbed")
-        case "downloadFolderImported": return String(localized: String(localized: "已入库", bundle: .module, comment: "In library"), comment: "Imported")
+        case "downloadFolderImported": return String(localized: "已入库", bundle: .module, comment: "Imported")
         case "downloadFailed": return String(localized: "下载失败", bundle: .module, comment: "Download failed")
         case "downloadIgnored": return String(localized: "已忽略", bundle: .module, comment: "Ignored")
         case "movieFileDeleted": return String(localized: "文件已删除", bundle: .module, comment: "File deleted")
