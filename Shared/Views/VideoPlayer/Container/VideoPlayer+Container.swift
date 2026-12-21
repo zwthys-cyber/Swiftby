@@ -167,6 +167,14 @@ extension VideoPlayer {
             }
 
             #if os(iOS)
+            /// Paused controls stay up indefinitely (no auto-dismiss), so the
+            /// scrim must stay light or a dark paused frame looks black.
+            private var dimOverlayOpacity: Double {
+                mediaSession.playbackRequestStatus == .paused ? 0.12 : 0.35
+            }
+            #endif
+
+            #if os(iOS)
             private var isPresentingOverlay: Bool {
                 viewState.presentation != .hidden
             }
@@ -180,7 +188,8 @@ extension VideoPlayer {
                 #if os(iOS)
                 .overlay {
                         Color.black
-                            .opacity(shouldPresentDimOverlay ? 0.5 : 0.0)
+                            .opacity(shouldPresentDimOverlay ? dimOverlayOpacity : 0.0)
+                            .animation(.easeInOut(duration: 0.25), value: dimOverlayOpacity)
                             .accessibilityHidden(true)
                     }
                 #endif
@@ -190,7 +199,7 @@ extension VideoPlayer {
                             Color.black.opacity(0.8)
                         } else {
                             EasedGradient(
-                                colors: [.clear, .black],
+                                colors: [.clear, .black.opacity(0.55)],
                                 startPoint: .center,
                                 endPoint: .bottom
                             )
