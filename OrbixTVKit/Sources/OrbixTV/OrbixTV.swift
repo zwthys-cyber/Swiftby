@@ -189,7 +189,7 @@ struct OrbixTVDiscoverView: View {
                                 poster(movie.remotePoster)
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(movie.title).font(.headline).lineLimit(2)
-                                    Text(movie.year.map(String.init) ?? "")
+                                    Text(movie.year.map { String($0) } ?? "")
                                         .foregroundStyle(.secondary)
                                 }
                                 Spacer()
@@ -211,7 +211,7 @@ struct OrbixTVDiscoverView: View {
                                 poster(series.remotePoster)
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(series.title).font(.headline).lineLimit(2)
-                                    Text(series.year.map(String.init) ?? "")
+                                    Text(series.year.map { String($0) } ?? "")
                                         .foregroundStyle(.secondary)
                                 }
                                 Spacer()
