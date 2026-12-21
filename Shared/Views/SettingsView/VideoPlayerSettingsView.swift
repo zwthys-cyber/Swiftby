@@ -22,6 +22,9 @@ struct VideoPlayerSettingsView: View {
     @Default(.VideoPlayer.mediaPlayerType)
     private var mediaPlayerType
 
+    @Default(.VideoPlayer.hdrMode)
+    private var hdrMode
+
     // MARK: - Button Defaults
 
     @Default(.VideoPlayer.jumpBackwardInterval)
@@ -135,6 +138,8 @@ struct VideoPlayerSettingsView: View {
     private var playbackSettings: some View {
         Section(L10n.playback) {
             PlatformPicker(L10n.player, selection: $mediaPlayerType)
+
+            PlatformPicker("HDR", selection: $hdrMode)
 
             ChevronButton(L10n.playbackQuality) {
                 router.route(to: .playbackQualitySettings)

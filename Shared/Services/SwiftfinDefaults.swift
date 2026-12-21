@@ -294,6 +294,10 @@ extension Defaults.Keys {
             UserKey("videoPlayerType", default: .mpv)
         }
 
+        static var hdrMode: Key<HDRPlaybackMode> {
+            UserKey("videoPlayerHDRMode", default: .automatic)
+        }
+
         enum Gesture {
 
             static var horizontalPanAction: Key<PanGestureAction> {
@@ -305,7 +309,7 @@ extension Defaults.Keys {
             }
 
             static var longPressAction: Key<LongPressGestureAction> {
-                UserKey("videoPlayerLongPressGesture", default: .gestureLock)
+                UserKey("videoPlayerLongPressGesture", default: .playbackSpeed)
             }
 
             static var longPressSpeedMultiplier: Key<PlaybackSpeed> {
@@ -316,7 +320,7 @@ extension Defaults.Keys {
             }
 
             static var multiTapGesture: Key<MultiTapGestureAction> {
-                UserKey("videoPlayerMultiTapGesture", default: .none)
+                UserKey("videoPlayerMultiTapGesture", default: .jump)
             }
 
             static var doubleTouchGesture: Key<DoubleTouchGestureAction> {
@@ -328,11 +332,11 @@ extension Defaults.Keys {
             }
 
             static var verticalPanLeftAction: Key<PanGestureAction> {
-                UserKey("videoPlayerverticalPanLeftAction", default: .none)
+                UserKey("videoPlayerverticalPanLeftAction", default: .brightness)
             }
 
             static var verticalPanRightAction: Key<PanGestureAction> {
-                UserKey("videoPlayerverticalPanRightAction", default: .none)
+                UserKey("videoPlayerverticalPanRightAction", default: .volume)
             }
         }
 

@@ -7,6 +7,7 @@
 //
 
 import Combine
+import Defaults
 import JellyfinAPI
 import Logging
 import MPVUI
@@ -37,6 +38,7 @@ final class MPVMediaPlayer {
                 maximumBytes: 256 * 1024 * 1024,
                 maximumBackBytes: 64 * 1024 * 1024
             ),
+            hdrPolicy: Defaults[.VideoPlayer.hdrMode].mpvPolicy,
             initialBufferDuration: .seconds(2),
             networkCacheDuration: .seconds(30),
             rebufferDuration: .seconds(3)
