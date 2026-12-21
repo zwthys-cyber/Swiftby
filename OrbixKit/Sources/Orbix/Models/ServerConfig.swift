@@ -46,7 +46,7 @@ struct ServerConfig: Codable, Identifiable, Equatable {
         guard (1...65535).contains(port) else { return "" }
         let scheme = https ? "https" : "http"
         let raw = host.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard var components = URLComponents(string: raw.contains("://") ? raw : "\(scheme)://\(raw)") else { return "" }
+        guard var components = URLComponents(string: raw.contains("://") ? raw : "\(scheme)://\(Self.bracketedIPv6Host(raw))") else { return "" }
         guard let parsedHost = components.host, !parsedHost.isEmpty,
               !parsedHost.contains(" "), !parsedHost.contains("://") else { return "" }
         components.scheme = scheme
@@ -57,6 +57,18 @@ struct ServerConfig: Codable, Identifiable, Equatable {
         components.user = nil
         components.password = nil
         return components.url?.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/")) ?? ""
+    }
+
+    /// Bare IPv6 literals (e.g. "::1", "2001:db8::1", optionally with a
+    /// /path suffix) need brackets in a URL authority; already-bracketed
+    /// hosts and hostnames/IPv4 pass through unchanged. This also covers
+    /// backup endpoints, whose host comes back from URLComponents unbracketed.
+    static func bracketedIPv6Host(_ raw: String) -> String {
+        guard !raw.hasPrefix("[") else { return raw }
+        let hostPart = raw.split(separator: "/", maxSplits: 1, omittingEmptySubsequences: false)
+        guard let first = hostPart.first, first.contains("::") else { return raw }
+        let suffix = hostPart.count > 1 ? "/" + hostPart[1] : ""
+        return "[\(first)]\(suffix)"
     }
 
     /// 备用地址对应的连接配置（同账号）；未填或格式不对时为 nil

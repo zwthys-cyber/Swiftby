@@ -446,7 +446,7 @@ struct RadarrMovieDetailSheet: View {
                         return try await RadarrApi.shared.ensureInLibrary(selectedMovie, qualityProfileId: quality,
                                                                           rootFolderPath: folder, monitored: monitored)
                     },
-                    fetch: { try await RadarrApi.shared.releases(movieId: $0) },
+                    fetch: { try await RadarrApi.shared.releases(movieId: $0, forceRefresh: true) },
                     onMovieReady: { id in
                         await MainActor.run {
                             guard releaseSearchToken == token else { return }

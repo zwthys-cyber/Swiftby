@@ -74,9 +74,12 @@ final class CredentialsManager: ObservableObject {
         https: Bool,
         apiKey: String = "",
         username: String = "",
-        password: String = ""
+        password: String = "",
+        path: String = "",
+        backupURL: String = ""
     ) async -> TestResult {
-        let config = ServerConfig(name: host, host: host, port: port, username: username, password: password, https: https)
+        let config = ServerConfig(name: host, host: host, port: port, username: username,
+                                  password: password, https: https, path: path, backupURL: backupURL)
         guard !config.url.isEmpty else { return .invalidHost }
         let result = await QBitApi.testConnection(server: config)
         if result.isSuccess { return https ? .ok : .okInsecure }

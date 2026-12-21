@@ -5,6 +5,8 @@ struct TorrentDetailFileSheet: View {
     let files: [TorrentFile]
     @Binding var selectedFileIndices: Set<Int>
     @Environment(\.dismiss) private var dismiss
+    @State private var errorMessage: String?
+    @State private var showErrorToast = false
 
     var body: some View {
         NavigationStack {
@@ -42,6 +44,7 @@ struct TorrentDetailFileSheet: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .toast(isPresented: $showErrorToast, type: .error, message: errorMessage ?? "")
             .navigationTitle(OrbixStrings.navFilePriority)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -86,11 +89,19 @@ struct TorrentDetailFileSheet: View {
     private func setPrio(_ priority: Int) {
         let indices = Array(selectedFileIndices)
         Task {
-            try? await QBitApi.shared.setFilePriorities(hash, indices: indices, priority: priority)
-            AppHaptics.success()
-            _ = try? await QBitApi.shared.getTorrentFiles(hash)
-            await MainActor.run {
-                selectedFileIndices = []
+            do {
+                try await QBitApi.shared.setFilePriorities(hash, indices: indices, priority: priority)
+                AppHaptics.success()
+                _ = try? await QBitApi.shared.getTorrentFiles(hash)
+                await MainActor.run {
+                    selectedFileIndices = []
+                }
+            } catch {
+                await MainActor.run {
+                    errorMessage = String(format: String(localized: "操作失败：%@", bundle: .module, comment: "Operation failed"), error.localizedDescription)
+                    showErrorToast = true
+                    AppHaptics.error()
+                }
             }
         }
     }

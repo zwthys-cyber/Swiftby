@@ -5,6 +5,8 @@ struct TorrentDetailTrackerSheet: View {
     @Binding var trackers: [TorrentTracker]
     @State private var newTrackerURL = ""
     @Environment(\.dismiss) private var dismiss
+    @State private var errorMessage: String?
+    @State private var showErrorToast = false
 
     var body: some View {
         NavigationStack {
@@ -17,11 +19,19 @@ struct TorrentDetailTrackerSheet: View {
                             guard !newTrackerURL.isEmpty else { return }
                             let urls = newTrackerURL.components(separatedBy: "\n").filter { !$0.isEmpty }
                             Task {
-                                try? await QBitApi.shared.addTrackers(hash, urls: urls)
-                                AppHaptics.success()
-                                await MainActor.run { newTrackerURL = "" }
-                                if let t = try? await QBitApi.shared.getTorrentTrackers(hash) {
-                                    await MainActor.run { trackers = t }
+                                do {
+                                    try await QBitApi.shared.addTrackers(hash, urls: urls)
+                                    AppHaptics.success()
+                                    await MainActor.run { newTrackerURL = "" }
+                                    if let t = try? await QBitApi.shared.getTorrentTrackers(hash) {
+                                        await MainActor.run { trackers = t }
+                                    }
+                                } catch {
+                                    await MainActor.run {
+                                        errorMessage = String(format: String(localized: "操作失败：%@", bundle: .module, comment: "Operation failed"), error.localizedDescription)
+                                        showErrorToast = true
+                                        AppHaptics.error()
+                                    }
                                 }
                             }
                         } label: {
@@ -59,10 +69,18 @@ struct TorrentDetailTrackerSheet: View {
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button(role: .destructive) {
                                 Task {
-                                    try? await QBitApi.shared.removeTrackers(hash, urls: [tracker.url])
-                                    AppHaptics.success()
-                                    if let t = try? await QBitApi.shared.getTorrentTrackers(hash) {
-                                        await MainActor.run { trackers = t }
+                                    do {
+                                        try await QBitApi.shared.removeTrackers(hash, urls: [tracker.url])
+                                        AppHaptics.success()
+                                        if let t = try? await QBitApi.shared.getTorrentTrackers(hash) {
+                                            await MainActor.run { trackers = t }
+                                        }
+                                    } catch {
+                                        await MainActor.run {
+                                            errorMessage = String(format: String(localized: "操作失败：%@", bundle: .module, comment: "Operation failed"), error.localizedDescription)
+                                            showErrorToast = true
+                                            AppHaptics.error()
+                                        }
                                     }
                                 }
                             } label: {
@@ -75,6 +93,7 @@ struct TorrentDetailTrackerSheet: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .toast(isPresented: $showErrorToast, type: .error, message: errorMessage ?? "")
             .navigationTitle(OrbixStrings.navTrackerManagement)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

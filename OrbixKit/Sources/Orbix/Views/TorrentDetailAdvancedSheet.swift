@@ -7,6 +7,8 @@ struct TorrentDetailAdvancedSheet: View {
     @Binding var dlLimitStr: String
     @Binding var ulLimitStr: String
     @Environment(\.dismiss) private var dismiss
+    @State private var errorMessage: String?
+    @State private var showErrorToast = false
 
     var body: some View {
         NavigationStack {
@@ -18,8 +20,12 @@ struct TorrentDetailAdvancedSheet: View {
                     Button(OrbixStrings.btnApplyPath) {
                         AppHaptics.medium()
                         Task {
-                            try? await QBitApi.shared.setTorrentLocation(hash, location: newLocation)
-                            AppHaptics.success()
+                            do {
+                                try await QBitApi.shared.setTorrentLocation(hash, location: newLocation)
+                                AppHaptics.success()
+                            } catch {
+                                await MainActor.run { showError(error) }
+                            }
                         }
                     }
                     .disabled(newLocation.isEmpty)
@@ -30,9 +36,13 @@ struct TorrentDetailAdvancedSheet: View {
 
                     Button(OrbixStrings.btnApplyName) {
                         Task {
-                            try? await QBitApi.shared.renameTorrent(hash, name: newName)
-                            AppHaptics.success()
-                            dismiss()
+                            do {
+                                try await QBitApi.shared.renameTorrent(hash, name: newName)
+                                AppHaptics.success()
+                                await MainActor.run { dismiss() }
+                            } catch {
+                                await MainActor.run { showError(error) }
+                            }
                         }
                     }
                     .disabled(newName.isEmpty)
@@ -45,13 +55,25 @@ struct TorrentDetailAdvancedSheet: View {
                     ulLimitStr: $ulLimitStr,
                     onApply: {
                         Task {
-                            let dl = (Int64(dlLimitStr) ?? -1)
-                            let ul = (Int64(ulLimitStr) ?? -1)
-                            if dl > 0 { try? await QBitApi.shared.setTorrentDownloadLimit(hash, limit: dl * 1024) }
-                            else if dl == 0 { try? await QBitApi.shared.setTorrentDownloadLimit(hash, limit: 0) }
-                            if ul > 0 { try? await QBitApi.shared.setTorrentUploadLimit(hash, limit: ul * 1024) }
-                            else if ul == 0 { try? await QBitApi.shared.setTorrentUploadLimit(hash, limit: 0) }
-                            AppHaptics.success()
+                            do {
+                                let dl = (Int64(dlLimitStr) ?? -1)
+                                let ul = (Int64(ulLimitStr) ?? -1)
+                                if dl >= 0 {
+                                    guard let bytes = speedLimitBytesPerSecond(kilobytesPerSecond: dl) else {
+                                        throw URLError(.badURL)
+                                    }
+                                    try await QBitApi.shared.setTorrentDownloadLimit(hash, limit: bytes)
+                                }
+                                if ul >= 0 {
+                                    guard let bytes = speedLimitBytesPerSecond(kilobytesPerSecond: ul) else {
+                                        throw URLError(.badURL)
+                                    }
+                                    try await QBitApi.shared.setTorrentUploadLimit(hash, limit: bytes)
+                                }
+                                AppHaptics.success()
+                            } catch {
+                                await MainActor.run { showError(error) }
+                            }
                         }
                     }
                 )
@@ -60,8 +82,12 @@ struct TorrentDetailAdvancedSheet: View {
                     Button {
                         AppHaptics.medium()
                         Task {
-                            try? await QBitApi.shared.toggleSequentialDownload(hash)
-                            AppHaptics.success()
+                            do {
+                                try await QBitApi.shared.toggleSequentialDownload(hash)
+                                AppHaptics.success()
+                            } catch {
+                                await MainActor.run { showError(error) }
+                            }
                         }
                     } label: {
                         Label(OrbixStrings.btnToggleSequential, systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right")
@@ -73,6 +99,7 @@ struct TorrentDetailAdvancedSheet: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .toast(isPresented: $showErrorToast, type: .error, message: errorMessage ?? "")
             .navigationTitle(OrbixStrings.navAdvancedControl)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -82,6 +109,12 @@ struct TorrentDetailAdvancedSheet: View {
                 }
             }
         }
+    }
+
+    private func showError(_ error: Error) {
+        errorMessage = String(format: String(localized: "操作失败：%@", bundle: .module, comment: "Operation failed"), error.localizedDescription)
+        showErrorToast = true
+        AppHaptics.error()
     }
 }
 

@@ -16,6 +16,36 @@ final class ServerConfigTests: XCTestCase {
         XCTAssertEqual(config.url, "http://example.com:8080/qbittorrent")
     }
 
+    func testURL_bareIPv6LiteralGetsBrackets() {
+        let config = ServerConfig(name: "Home", host: "::1", port: 8080,
+                                  username: "admin", password: "secret", https: false)
+        XCTAssertEqual(config.url, "http://[::1]:8080")
+        let global = ServerConfig(name: "Home", host: "2001:db8::1", port: 443,
+                                  username: "admin", password: "secret", https: true, path: "/qb")
+        XCTAssertEqual(global.url, "https://[2001:db8::1]:443/qb")
+    }
+
+    func testURL_bracketedIPv6Literal() {
+        let config = ServerConfig(name: "Home", host: "[::1]", port: 8080,
+                                  username: "admin", password: "secret", https: false)
+        XCTAssertEqual(config.url, "http://[::1]:8080")
+    }
+
+    func testBackupEndpoint_IPv6BackupURL() {
+        let config = ServerConfig(name: "Home", host: "example.com", port: 8080,
+                                  username: "admin", password: "secret", https: false,
+                                  backupURL: "http://[2001:db8::2]:9090/qb")
+        XCTAssertEqual(config.backupEndpoint?.url, "http://[2001:db8::2]:9090/qb")
+        XCTAssertEqual(config.candidateEndpoints.count, 2)
+    }
+
+    func testNormalizedURL_bareIPv6() {
+        XCTAssertEqual(RadarrConfig.normalizedURL("::1", defaultPort: 8080), "http://[::1]:8080")
+        XCTAssertEqual(RadarrConfig.normalizedURL("[::1]:9090", defaultPort: 8080), "http://[::1]:9090")
+        XCTAssertEqual(RadarrConfig.normalizedURL("http://[2001:db8::1]:7878/radarr"),
+                       "http://[2001:db8::1]:7878/radarr")
+    }
+
     func testBuildURL_includesPath() {
         XCTAssertEqual(
             QBitApi.buildUrl(host: "example.com", port: 443, https: true, path: "/qbittorrent"),

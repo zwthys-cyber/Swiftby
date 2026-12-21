@@ -8,6 +8,13 @@ extension View {
                     .transition(.move(edge: .top).combined(with: .opacity))
                     .padding(.top, 60)
                     .zIndex(100)
+                    // The modifier owns dismissal: callers only set true.
+                    // Without this, isPresented stays true forever and the
+                    // next toast never re-appears.
+                    .task {
+                        try? await Task.sleep(nanoseconds: 2_000_000_000)
+                        isPresented.wrappedValue = false
+                    }
             }
         }
     }

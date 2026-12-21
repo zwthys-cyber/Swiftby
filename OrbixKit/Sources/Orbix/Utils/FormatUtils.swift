@@ -1,5 +1,13 @@
 import Foundation
 
+/// KB/s text-field value -> bytes/s, nil when empty/invalid/overflowing.
+/// Guards the `value * 1024` overflow crash on absurdly large input.
+func speedLimitBytesPerSecond(kilobytesPerSecond value: Int64) -> Int64? {
+    guard value >= 0 else { return nil }
+    let (bytes, overflow) = value.multipliedReportingOverflow(by: 1024)
+    return overflow ? nil : bytes
+}
+
 func formatSpeed(_ speed: Int64) -> String {
     let kb: Int64 = 1024
     let mb = kb * 1024

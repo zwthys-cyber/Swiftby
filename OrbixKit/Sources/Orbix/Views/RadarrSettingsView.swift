@@ -13,6 +13,8 @@ struct RadarrSettingsView: View {
     @State private var showDeleteConfirm = false
     @State private var showSavedToast = false
     @State private var didInitialCheck = false
+    /// Invalidates in-flight check/save completions (e.g. after delete).
+    @State private var operationToken = UUID()
 
     private enum Status: Equatable {
         case unknown
@@ -355,14 +357,22 @@ struct RadarrSettingsView: View {
     // MARK: - Actions
 
     private func checkSavedConnection() {
+        let token = UUID()
+        operationToken = token
         status = .checking
         let target = savedConfig
         Task {
             do {
                 let version = try await RadarrApi.shared.systemStatus(config: target)
-                await MainActor.run { status = .connected(version: version) }
+                await MainActor.run {
+                    guard operationToken == token else { return }
+                    status = .connected(version: version)
+                }
             } catch {
-                await MainActor.run { status = .failed(message: Self.describe(error)) }
+                await MainActor.run {
+                    guard operationToken == token else { return }
+                    status = .failed(message: Self.describe(error))
+                }
             }
         }
     }
@@ -377,6 +387,8 @@ struct RadarrSettingsView: View {
             draft.name = "Radarr"
         }
 
+        let token = UUID()
+        operationToken = token
         isConnecting = true
         status = .checking
         AppHaptics.light()
@@ -384,6 +396,9 @@ struct RadarrSettingsView: View {
             do {
                 let version = try await RadarrApi.shared.systemStatus(config: draft)
                 await MainActor.run {
+                    // Deleted (or superseded) while connecting: do not
+                    // resurrect the instance by saving the draft.
+                    guard operationToken == token else { return }
                     draft.save()
                     config = draft
                     savedConfig = draft
@@ -398,6 +413,7 @@ struct RadarrSettingsView: View {
                 }
             } catch {
                 await MainActor.run {
+                    guard operationToken == token else { return }
                     isConnecting = false
                     status = .failed(message: Self.describe(error))
                     AppHaptics.error()
@@ -407,6 +423,8 @@ struct RadarrSettingsView: View {
     }
 
     private func deleteInstance() {
+        operationToken = UUID()
+        isConnecting = false
         RadarrConfig.clearSaved()
         config = RadarrConfig()
         savedConfig = RadarrConfig()

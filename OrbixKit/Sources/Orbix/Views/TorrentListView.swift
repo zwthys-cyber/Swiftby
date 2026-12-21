@@ -691,14 +691,26 @@ struct TorrentListView: View {
         NavigationStack {
             List {
                 Section {
-                    Toggle(isOn: $altSpeedEnabled) {
-                        Label(OrbixStrings.labelAltSpeedMode, systemImage: "tortoise")
-                    }
-                    .onChange(of: altSpeedEnabled) { _, _ in
-                        Task {
-                            try? await QBitApi.shared.toggleSpeedLimitsMode()
-                            AppHaptics.success()
+                    // Custom binding: only a user toggle hits the server.
+                    // refresh() writing the server's value back into
+                    // altSpeedEnabled must not re-trigger a toggle.
+                    Toggle(isOn: Binding(
+                        get: { altSpeedEnabled },
+                        set: { newValue in
+                            guard newValue != altSpeedEnabled else { return }
+                            altSpeedEnabled = newValue
+                            Task {
+                                do {
+                                    try await QBitApi.shared.toggleSpeedLimitsMode()
+                                    AppHaptics.success()
+                                } catch {
+                                    await MainActor.run { altSpeedEnabled = !newValue }
+                                    AppHaptics.error()
+                                }
+                            }
                         }
+                    )) {
+                        Label(OrbixStrings.labelAltSpeedMode, systemImage: "tortoise")
                     }
                 } header: {
                     Text(OrbixStrings.sectionMode)
@@ -715,8 +727,12 @@ struct TorrentListView: View {
                         Task {
                             let dl = Int64(gDlLimitStr) ?? -1
                             let ul = Int64(gUlLimitStr) ?? -1
-                            if dl >= 0 { try? await QBitApi.shared.setGlobalDownloadLimit(dl > 0 ? dl * 1024 : 0) }
-                            if ul >= 0 { try? await QBitApi.shared.setGlobalUploadLimit(ul > 0 ? ul * 1024 : 0) }
+                            if let bytes = speedLimitBytesPerSecond(kilobytesPerSecond: dl) {
+                                try? await QBitApi.shared.setGlobalDownloadLimit(bytes)
+                            }
+                            if let bytes = speedLimitBytesPerSecond(kilobytesPerSecond: ul) {
+                                try? await QBitApi.shared.setGlobalUploadLimit(bytes)
+                            }
                             AppHaptics.success()
                         }
                     }

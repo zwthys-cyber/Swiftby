@@ -166,4 +166,18 @@ final class RadarrAPIRegressionTests: XCTestCase {
         XCTAssertEqual(requests, 2)
     }
 
+    func testForceRefreshReleaseSearchBypassesCache() async throws {
+        var requests = 0
+        RadarrStubProtocol.reply = { _ in
+            requests += 1
+            return (200, #"[{"guid":"release","title":"Film","indexerId":1}]"#)
+        }
+        let service = api()
+        _ = try await service.releases(movieId: 42)
+        _ = try await service.releases(movieId: 42)
+        XCTAssertEqual(requests, 1)
+        _ = try await service.releases(movieId: 42, forceRefresh: true)
+        XCTAssertEqual(requests, 2)
+    }
+
 }

@@ -27,6 +27,10 @@ struct TorrentDetailView: View {
     @State private var showFileSheet = false
     @State private var showTrackerSheet = false
     @State private var selectedFileIndices: Set<Int> = []
+    /// Bumping this restarts autoRefreshLoop via .task(id:).
+    @State private var refreshGeneration = 0
+    @State private var actionErrorMessage: String?
+    @State private var showActionErrorToast = false
 
     enum ActionType {
         case pause, force, recheck, announce
@@ -142,7 +146,8 @@ struct TorrentDetailView: View {
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
         }
-        .task { await autoRefreshLoop() }
+        .toast(isPresented: $showActionErrorToast, type: .error, message: actionErrorMessage ?? "")
+        .task(id: refreshGeneration) { await autoRefreshLoop() }
     }
 
     // MARK: - Header Section
@@ -485,7 +490,9 @@ struct TorrentDetailView: View {
             Button(OrbixStrings.btnRetry) {
                 loadError = nil
                 isLoading = true
-                Task { await manualRefresh() }
+                // Restart the polling loop, not just a one-off refresh:
+                // autoRefreshLoop returns after an initial-load failure.
+                refreshGeneration += 1
             }
             .buttonStyle(.borderedProminent)
         }
@@ -621,6 +628,10 @@ struct TorrentDetailView: View {
                     peers = details.peers; peersRid = details.peersRid
                 }
             } catch {
+                await MainActor.run {
+                    actionErrorMessage = String(format: String(localized: "操作失败：%@", bundle: .module, comment: "Operation failed"), error.localizedDescription)
+                    showActionErrorToast = true
+                }
                 AppHaptics.error()
             }
 
@@ -630,8 +641,16 @@ struct TorrentDetailView: View {
 
     private func delete(_ deleteFiles: Bool) {
         Task {
-            try? await QBitApi.shared.deleteTorrent(hash, deleteFiles: deleteFiles)
-            dismiss()
+            do {
+                try await QBitApi.shared.deleteTorrent(hash, deleteFiles: deleteFiles)
+                await MainActor.run { dismiss() }
+            } catch {
+                await MainActor.run {
+                    actionErrorMessage = String(format: String(localized: "操作失败：%@", bundle: .module, comment: "Operation failed"), error.localizedDescription)
+                    showActionErrorToast = true
+                    AppHaptics.error()
+                }
+            }
         }
     }
 

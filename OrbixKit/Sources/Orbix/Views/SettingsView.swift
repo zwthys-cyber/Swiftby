@@ -484,7 +484,8 @@ struct SettingsView: View {
                 guard let cfg = config else { return nil }
                 return await CredentialsManager.testConnection(
                     kind: .qBittorrent, host: cfg.host, port: cfg.port, https: cfg.https,
-                    username: cfg.username, password: cfg.password
+                    username: cfg.username, password: cfg.password,
+                    path: cfg.path, backupURL: cfg.backupURL
                 )
             }()
 

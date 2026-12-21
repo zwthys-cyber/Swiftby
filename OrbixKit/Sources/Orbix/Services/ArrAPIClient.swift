@@ -81,9 +81,9 @@ actor ArrAPIClient {
         body: Data?,
         timeout: TimeInterval
     ) async throws -> Data {
-        var comps = URLComponents(string: "\(baseURL)/\(service.apiPath)/\(path)")
-        if !query.isEmpty { comps?.queryItems = query }
-        guard let url = comps?.url else { throw URLError(.badURL) }
+        guard let url = QueryEncoding.url(base: "\(baseURL)/\(service.apiPath)/\(path)", query: query) else {
+            throw URLError(.badURL)
+        }
 
         var req = URLRequest(url: url)
         req.httpMethod = method

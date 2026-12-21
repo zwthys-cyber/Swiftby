@@ -135,4 +135,20 @@ final class QBitLoginRegressionTests: XCTestCase {
         let active = await service.activeServer
         XCTAssertNil(active)
     }
+    func testQueryEncoding_plusSignIsPercentEncoded() {
+        let url = QueryEncoding.url(
+            base: "http://nas.local:9696/api/v1/search",
+            query: [URLQueryItem(name: "query", value: "C++ a+b"), URLQueryItem(name: "type", value: "search")]
+        )
+        XCTAssertEqual(url?.absoluteString,
+                       "http://nas.local:9696/api/v1/search?query=C%2B%2B%20a%2Bb&type=search")
+    }
+
+    func testSpeedLimitBytes_overflowGuard() {
+        XCTAssertEqual(speedLimitBytesPerSecond(kilobytesPerSecond: 0), 0)
+        XCTAssertEqual(speedLimitBytesPerSecond(kilobytesPerSecond: 1024), 1024 * 1024)
+        XCTAssertNil(speedLimitBytesPerSecond(kilobytesPerSecond: -1))
+        XCTAssertNil(speedLimitBytesPerSecond(kilobytesPerSecond: Int64.max))
+        XCTAssertNil(speedLimitBytesPerSecond(kilobytesPerSecond: Int64.max / 1024 + 1))
+    }
 }

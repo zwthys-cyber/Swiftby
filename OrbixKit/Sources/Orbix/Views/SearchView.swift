@@ -17,6 +17,8 @@ struct SearchView: View {
     @State private var showAddedToast = false
     @State private var showAddFailedToast = false
     @State private var searchTask: Task<Void, Never>?
+    /// Only the latest search may publish results/error/loading state.
+    @State private var searchToken = UUID()
 
     enum SearchState { case idle, loading, results, empty, error(String) }
 
@@ -179,7 +181,7 @@ struct SearchView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .refreshable { await runSearch() }
+        .refreshable { debounceSearch(immediate: true) }
     }
 
     @ViewBuilder
@@ -207,6 +209,8 @@ struct SearchView: View {
 
     private func debounceSearch(immediate: Bool = false) {
         searchTask?.cancel()
+        let token = UUID()
+        searchToken = token
         let q = query.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else {
             results = []
@@ -220,15 +224,16 @@ struct SearchView: View {
                 try? await Task.sleep(nanoseconds: 500_000_000)
             }
             guard !Task.isCancelled else { return }
-            await runSearch()
+            await runSearch(token: token)
         }
     }
 
-    @Sendable private func runSearch() async {
+    @Sendable private func runSearch(token: UUID) async {
         let q = await MainActor.run { query.trimmingCharacters(in: .whitespaces) }
         guard !q.isEmpty else { return }
         let category = await MainActor.run { self.category }
         await MainActor.run {
+            guard searchToken == token else { return }
             isLoading = true
             state = .loading
         }
@@ -236,6 +241,7 @@ struct SearchView: View {
             let items = try await ProwlarrApi.shared.search(query: q, category: category)
             guard !Task.isCancelled else { return }
             await MainActor.run {
+                guard searchToken == token else { return }
                 results = items
                 isLoading = false
                 state = items.isEmpty ? .empty : .results
@@ -243,6 +249,7 @@ struct SearchView: View {
         } catch {
             guard !Task.isCancelled else { return }
             await MainActor.run {
+                guard searchToken == token else { return }
                 isLoading = false
                 state = .error(error.localizedDescription)
             }

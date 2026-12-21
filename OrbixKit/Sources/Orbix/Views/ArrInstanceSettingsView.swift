@@ -19,6 +19,8 @@ struct ArrInstanceSettingsView: View {
     @State private var showDeleteConfirm = false
     @State private var showSavedToast = false
     @State private var didInitialCheck = false
+    /// Invalidates in-flight check/save completions (e.g. after delete).
+    @State private var operationToken = UUID()
 
     init(service: ArrService, systemImage: String, gradientColors: [Color],
          urlPlaceholder: String, apiKeyHint: String,
@@ -335,14 +337,22 @@ struct ArrInstanceSettingsView: View {
     // MARK: - Actions
 
     private func checkSavedConnection() {
+        let token = UUID()
+        operationToken = token
         status = .checking
         let target = savedConfig
         Task {
             do {
                 let version = try await testConnection(target)
-                await MainActor.run { status = .connected(version: version) }
+                await MainActor.run {
+                    guard operationToken == token else { return }
+                    status = .connected(version: version)
+                }
             } catch {
-                await MainActor.run { status = .failed(message: Self.describe(error)) }
+                await MainActor.run {
+                    guard operationToken == token else { return }
+                    status = .failed(message: Self.describe(error))
+                }
             }
         }
     }
@@ -357,6 +367,8 @@ struct ArrInstanceSettingsView: View {
             draft.name = service.displayName
         }
 
+        let token = UUID()
+        operationToken = token
         isConnecting = true
         status = .checking
         AppHaptics.light()
@@ -364,6 +376,9 @@ struct ArrInstanceSettingsView: View {
             do {
                 let version = try await testConnection(draft)
                 await MainActor.run {
+                    // Deleted (or superseded) while connecting: do not
+                    // resurrect the instance by saving the draft.
+                    guard operationToken == token else { return }
                     draft.save()
                     config = draft
                     savedConfig = draft
@@ -378,6 +393,7 @@ struct ArrInstanceSettingsView: View {
                 }
             } catch {
                 await MainActor.run {
+                    guard operationToken == token else { return }
                     isConnecting = false
                     status = .failed(message: Self.describe(error))
                     AppHaptics.error()
@@ -387,6 +403,8 @@ struct ArrInstanceSettingsView: View {
     }
 
     private func deleteInstance() {
+        operationToken = UUID()
+        isConnecting = false
         ArrInstanceConfig.clearSaved(service)
         config = ArrInstanceConfig(service: service)
         savedConfig = ArrInstanceConfig(service: service)

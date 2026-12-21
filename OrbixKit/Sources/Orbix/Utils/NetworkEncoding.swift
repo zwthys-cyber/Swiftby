@@ -12,6 +12,20 @@ enum FormEncoding {
     }
 }
 
+/// URLComponents.queryItems leaves '+' unescaped, but servers decode '+'
+/// in a query as a space, corrupting searches like "C++" or "a+b".
+enum QueryEncoding {
+    static func url(base: String, query: [URLQueryItem]) -> URL? {
+        guard var comps = URLComponents(string: base) else { return nil }
+        if !query.isEmpty {
+            comps.queryItems = query
+            comps.percentEncodedQuery = comps.percentEncodedQuery?
+                .replacingOccurrences(of: "+", with: "%2B")
+        }
+        return comps.url
+    }
+}
+
 /// qBittorrent sync values are patches keyed by hash/peer ID, not complete records.
 struct SyncSnapshot {
     private(set) var rid = 0

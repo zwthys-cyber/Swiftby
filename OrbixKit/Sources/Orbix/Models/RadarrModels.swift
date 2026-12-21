@@ -54,6 +54,7 @@ struct RadarrConfig: Equatable {
         guard !text.isEmpty else { return nil }
 
         if !text.contains("://") {
+            text = ServerConfig.bracketedIPv6Host(text)
             guard let probe = URLComponents(string: "http://" + text),
                   let host = probe.host, !host.isEmpty else { return nil }
             if probe.port != nil || isLocalHost(host) {

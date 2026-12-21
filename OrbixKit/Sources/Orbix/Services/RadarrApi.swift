@@ -78,9 +78,9 @@ actor RadarrApi {
         body: Data?,
         timeout: TimeInterval
     ) async throws -> Data {
-        var comps = URLComponents(string: "\(baseURL)/api/v3/\(path)")
-        if !query.isEmpty { comps?.queryItems = query }
-        guard let url = comps?.url else { throw URLError(.badURL) }
+        guard let url = QueryEncoding.url(base: "\(baseURL)/api/v3/\(path)", query: query) else {
+            throw URLError(.badURL)
+        }
 
         var req = URLRequest(url: url)
         req.httpMethod = method
@@ -234,7 +234,9 @@ actor RadarrApi {
     }
 
     /// 通过 Radarr 的索引器交互式搜索电影的下载资源（可能需要几十秒）
-    func releases(movieId: Int) async throws -> [RadarrRelease] {
+    /// - Parameter forceRefresh: explicit user search bypasses the 5-minute
+    ///   cache (an in-flight search is still joined, it is already fresh).
+    func releases(movieId: Int, forceRefresh: Bool = false) async throws -> [RadarrRelease] {
         try Task.checkCancellation()
         let config = configuredOverride ?? RadarrConfig.load()
         if releaseConfig != config {
@@ -243,7 +245,7 @@ actor RadarrApi {
             releaseCache.removeAll()
             releaseConfig = config
         }
-        if let (date, releases) = releaseCache[movieId], Date().timeIntervalSince(date) < 300 {
+        if !forceRefresh, let (date, releases) = releaseCache[movieId], Date().timeIntervalSince(date) < 300 {
             return releases
         }
         if let (_, task) = releaseTasks[movieId] {
