@@ -756,24 +756,6 @@
         }
       }
     },
-    "下载中...": {
-      "comment": "Downloading...",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Downloading..."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "下载中..."
-          }
-        }
-      }
-    },
     "下载器仍在解析资源，尚未确认添加成功，请稍后刷新任务列表": {
       "comment": "Download client still parsing",
       "extractionState": "manual",
@@ -6748,20 +6730,20 @@
         }
       }
     },
-    "种子 ": {
-      "comment": "Seeds prefix",
+    "种子 %d": {
+      "comment": "Seeds count",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seeds "
+            "value": "Seeds %d"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "种子 "
+            "value": "种子 %d"
           }
         }
       }
@@ -6870,6 +6852,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "种子详情"
+          }
+        }
+      }
+    },
+    "种子：%d • 下载：%d": {
+      "comment": "Seeds and leechers",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seeds: %d • Leechers: %d"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "种子：%d • 下载：%d"
           }
         }
       }
@@ -8112,24 +8112,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "连接中"
-          }
-        }
-      }
-    },
-    "连接中...": {
-      "comment": "Connecting...",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connecting..."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "连接中..."
           }
         }
       }

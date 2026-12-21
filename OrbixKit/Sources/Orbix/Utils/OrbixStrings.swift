@@ -101,10 +101,10 @@ enum OrbixStrings {
     // MARK: - Error / Status
     static let errLoadFailed = String(localized: "加载失败", bundle: .module, comment: "Load failed")
     static let errCantLoadTorrent = String(localized: "无法加载种子信息", bundle: .module, comment: "Cannot load torrent info")
-    static let msgConnecting = String(localized: "连接中...", bundle: .module, comment: "Connecting...")
+    static let msgConnecting = String(localized: "连接中", bundle: .module, comment: "Connecting") + "..."
     static let msgAdding = String(localized: "添加中...", bundle: .module, comment: "Adding...")
     static let msgDownloading = String(localized: "正在下载...", bundle: .module, comment: "Downloading...")
-    static let msgDownloadingDot = String(localized: "下载中...", bundle: .module, comment: "Downloading...")
+    static let msgDownloadingDot = String(localized: "下载中", bundle: .module, comment: "Downloading") + "..."
     static let msgReadyToUpload = String(localized: "准备上传", bundle: .module, comment: "Ready to upload")
     static let msgClickSelectTorrent = String(localized: "点击选择 .torrent 文件", bundle: .module, comment: "Click to select .torrent file")
     static let msgUpToDate = String(localized: "已是最新版本", bundle: .module, comment: "Already up to date")
@@ -148,7 +148,6 @@ enum OrbixStrings {
     static let miscQBVersion = String(localized: "qBittorrent 版本", bundle: .module, comment: "qBittorrent version")
     static let miscCountResults = String(localized: "%d 个结果", bundle: .module, comment: "N results")
     static let miscDeleteTorrentTitle = String(localized: "删除种子", bundle: .module, comment: "Delete torrent title")
-    static let miscSeedsPrefix = String(localized: "种子 ", bundle: .module, comment: "Seeds prefix")
     static let miscAddModeLink = String(localized: "链接", bundle: .module, comment: "Link")
     static let miscAddModeFile = String(localized: "文件", bundle: .module, comment: "File")
     static let miscBatch = String(localized: "批量", bundle: .module, comment: "Batch")

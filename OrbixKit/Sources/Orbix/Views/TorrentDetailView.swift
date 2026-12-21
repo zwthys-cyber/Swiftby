@@ -401,7 +401,7 @@ struct TorrentDetailView: View {
                             .foregroundStyle(tracker.statusColor)
                         Spacer()
                     }
-                    Text("\(OrbixStrings.miscSeedsPrefix)：\(tracker.numSeeds) • 下载：\(tracker.numLeeches)")
+                    Text(String(format: String(localized: "种子：%d • 下载：%d", bundle: .module, comment: "Seeds and leechers"), tracker.numSeeds, tracker.numLeeches))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Text(tracker.url)

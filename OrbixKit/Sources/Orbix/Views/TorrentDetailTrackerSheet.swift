@@ -46,7 +46,7 @@ struct TorrentDetailTrackerSheet: View {
                                     .font(.footnote.weight(.medium))
                                     .foregroundStyle(tracker.statusColor)
                                 Spacer()
-                                Text("\(OrbixStrings.miscSeedsPrefix)\(tracker.numSeeds)")
+                                Text(String(format: String(localized: "种子 %d", bundle: .module, comment: "Seeds count"), tracker.numSeeds))
                                     .font(.caption2)
                                     .foregroundStyle(.tertiary)
                             }
