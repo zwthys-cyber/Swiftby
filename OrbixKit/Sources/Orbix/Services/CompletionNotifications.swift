@@ -21,6 +21,13 @@ struct CompletionTracker: Codable, Equatable {
         guard isSeeded else { return [] }
         return current.filter { !seenIDs.contains($0.id) }
     }
+
+    /// IDs that completed since the previous snapshot. A nil previous
+    /// snapshot is the first load and only seeds the baseline.
+    static func newlyCompleted(previous: Set<String>?, current: Set<String>) -> Set<String> {
+        guard let previous else { return [] }
+        return current.subtracting(previous)
+    }
 }
 
 enum CompletionNotificationStore {
@@ -114,6 +121,16 @@ enum CompletionChecker {
         if let names = await checkRadarrImports() {
             checkedAny = true
             newNames += names
+        }
+
+        if !newNames.isEmpty {
+            // Let the host app trigger a Jellyfin library scan so the new
+            // movie reaches the home screen even if Radarr's own media
+            // server notification is misconfigured.
+            NotificationCenter.default.post(
+                name: Notification.Name("orbix.downloadCompleted"),
+                object: nil
+            )
         }
 
         if let body = CompletionNotificationStore.notificationBody(names: newNames) {

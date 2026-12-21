@@ -33,6 +33,15 @@ final class Phase4NotificationTests: XCTestCase {
         XCTAssertEqual(decoded, tracker)
     }
 
+    func testNewlyCompleted_firstLoadSeedsOnly() {
+        XCTAssertTrue(CompletionTracker.newlyCompleted(previous: nil, current: ["a"]).isEmpty)
+        XCTAssertEqual(
+            CompletionTracker.newlyCompleted(previous: ["a"], current: ["a", "b"]),
+            ["b"]
+        )
+        XCTAssertTrue(CompletionTracker.newlyCompleted(previous: ["a", "b"], current: ["a"]).isEmpty)
+    }
+
     func testNotificationBody() {
         XCTAssertNil(CompletionNotificationStore.notificationBody(names: []))
         XCTAssertEqual(CompletionNotificationStore.notificationBody(names: ["电影A"]), "电影A")

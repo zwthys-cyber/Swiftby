@@ -23,6 +23,13 @@ struct MainTabView: View {
     @InjectedObject(\.userSessionManager)
     private var userSessionManager
 
+    @Injected(\.currentUserSession)
+    private var userSession
+
+    /// Last download-completed library scan, used to debounce bursts.
+    @State
+    private var lastLibraryScanTrigger: Date?
+
     @StateObject
     private var tabCoordinator: TabCoordinator
 
@@ -63,6 +70,31 @@ struct MainTabView: View {
             TabItem.settings
         }
         #endif
+    }
+
+    /// A download just completed: ask Jellyfin to scan its library so the
+    /// movie reaches the home screen, even if Radarr's media-server
+    /// notification is broken. Silent on failure (non-admin accounts may
+    /// not be allowed to scan); the socket libraryChanged signal then
+    /// refreshes the home rows, with a delayed fallback nudge.
+    @MainActor
+    private func triggerLibraryScan() {
+        if let lastLibraryScanTrigger,
+           Date().timeIntervalSince(lastLibraryScanTrigger) < 30 {
+            return
+        }
+        lastLibraryScanTrigger = Date()
+
+        guard let userSession else { return }
+
+        Task { @MainActor in
+            try? await userSession.send(Paths.postRefreshLibrary())
+
+            // Fallback if the socket event is missed: nudge the home
+            // provider once the scan has had time to import the movie.
+            try? await Task.sleep(for: .seconds(20))
+            userSession.items.libraryDidChange()
+        }
     }
 
     private func routePendingDeepLink(_ deepLink: DeepLink?) {
@@ -148,6 +180,9 @@ struct MainTabView: View {
                 Task { @MainActor in
                     await tabCoordinator.route(to: route)
                 }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("orbix.downloadCompleted"))) { _ in
+                triggerLibraryScan()
             }
             #if os(tvOS)
             .background(alignment: .top) {

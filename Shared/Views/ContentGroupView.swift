@@ -162,7 +162,11 @@ struct ContentGroupView<Provider: ContentGroupProvider>: View {
             viewModel.refresh()
         }
         .sinceLastDisappear { interval in
-            viewModel.refreshIfNeeded(sinceLastDisappear: interval)
+            // Returning to the home tab always rechecks in the background so a
+            // just-imported movie appears without pull-to-refresh; other
+            // content groups keep the 60 second staleness threshold.
+            let threshold: TimeInterval = viewModel.provider.id == "default-content-group-provider" ? 0 : 60
+            viewModel.refreshIfNeeded(sinceLastDisappear: interval, staleThreshold: threshold)
         }
         .onSceneWillEnterForeground {
             viewModel.refreshIfPendingChanges()

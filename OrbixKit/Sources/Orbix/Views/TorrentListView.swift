@@ -9,6 +9,8 @@ struct TorrentListView: View {
     @State private var globalUpSpeed: Int64 = 0
     @State private var showAddTorrent = false
     @State private var isLoading = true
+    /// Completed hashes from the previous poll; nil until the first load seeds it.
+    @State private var knownCompletedHashes: Set<String>?
     @State private var showSpeedPanel = false
     @State private var gDlLimitStr = ""
     @State private var gUlLimitStr = ""
@@ -752,6 +754,19 @@ struct TorrentListView: View {
             .sorted { $0.addedOn > $1.addedOn }
     }
 
+    /// Posts orbix.downloadCompleted when a torrent newly reaches 100%
+    /// while the list is polling, so the host app can scan Jellyfin.
+    private func noteCompleted(in list: [TorrentInfo]) {
+        let completed = Set(list.filter { $0.progress >= 1.0 }.map { $0.hash.lowercased() })
+        let fresh = CompletionTracker.newlyCompleted(previous: knownCompletedHashes, current: completed)
+        knownCompletedHashes = completed
+        guard !fresh.isEmpty else { return }
+        NotificationCenter.default.post(
+            name: Notification.Name("orbix.downloadCompleted"),
+            object: nil
+        )
+    }
+
     private func refresh() {
         // 防叠加：上一轮没回来时跳过，避免旧结果覆盖新结果
         guard !refreshInFlight else { return }
@@ -768,6 +783,7 @@ struct TorrentListView: View {
 
                 await MainActor.run {
                     self.torrents = list
+                    self.noteCompleted(in: list)
                     Task { await MoviePosterStore.shared.refresh(for: list) }
                     self.globalDlSpeed = transfer?.dlInfoSpeed ?? 0
                     self.globalUpSpeed = transfer?.upInfoSpeed ?? 0
@@ -816,6 +832,7 @@ struct TorrentListView: View {
             let transfer = try? await QBitApi.shared.getTransferInfo()
             await MainActor.run {
                 self.torrents = list
+                self.noteCompleted(in: list)
                 self.loadError = nil
                 self.lastErrorMessage = nil
                 Task { await MoviePosterStore.shared.refresh(for: list) }

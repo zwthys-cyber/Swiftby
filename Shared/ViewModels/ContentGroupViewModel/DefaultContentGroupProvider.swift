@@ -25,9 +25,22 @@ struct DefaultContentGroupProvider: ContentGroupProvider {
     }
 
     var refreshRequests: AnyPublisher<ContentGroupRefreshRequest, Never> {
-        userSession?.userLibraryChanges
+        guard let userSession else {
+            return Combine.Empty().eraseToAnyPublisher()
+        }
+
+        // Account changes and server library changes both rebuild the home rows.
+        // The socket libraryChanged signal is what announces a newly imported
+        // movie; without it the home screen kept showing stale rows.
+        let libraryChanges = userSession.items.changes
+            .compactMap { change -> Void? in
+                guard case .libraryChanged = change else { return nil }
+                return ()
+            }
+
+        return Publishers.Merge(userSession.userLibraryChanges, libraryChanges)
             .map { ContentGroupRefreshRequest() }
-            .eraseToAnyPublisher() ?? Combine.Empty().eraseToAnyPublisher()
+            .eraseToAnyPublisher()
     }
 
     func makeGroups(environment: Empty) async throws -> [any ContentGroup] {
