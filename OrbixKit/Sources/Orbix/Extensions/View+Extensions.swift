@@ -13,18 +13,3 @@ extension View {
     }
 }
 
-extension View {
-    func onBackground(_ perform: @escaping () -> Void) -> some View {
-        self.onReceive(
-            NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification),
-            perform: { _ in perform() }
-        )
-    }
-
-    func onForeground(_ perform: @escaping () -> Void) -> some View {
-        self.onReceive(
-            NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification),
-            perform: { _ in perform() }
-        )
-    }
-}

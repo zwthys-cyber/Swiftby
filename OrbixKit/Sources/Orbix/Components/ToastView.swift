@@ -56,28 +56,3 @@ struct ToastView: View {
 }
 #endif
 
-@MainActor
-final class ToastManager: ObservableObject {
-    static let shared = ToastManager()
-    private init() {}
-
-    @Published var isShowing = false
-    @Published var message = ""
-    @Published var type: ToastType = .neutral
-
-    private var task: Task<Void, Never>?
-
-    func show(_ message: String, type: ToastType = .neutral) {
-        task?.cancel()
-        self.message = message
-        self.type = type
-        isShowing = true
-
-        task = Task {
-            try? await Task.sleep(nanoseconds: 1_600_000_000)
-            if !Task.isCancelled {
-                isShowing = false
-            }
-        }
-    }
-}
