@@ -106,7 +106,7 @@ struct AddTorrentView: View {
     }
 
     private var linkInputSection: some View {
-        Section(OrbixStrings.labelMagnetURL) {
+        Section {
             ZStack(alignment: .topLeading) {
                 TextEditor(text: $linkText)
                     .font(.system(.subheadline, design: .monospaced))
@@ -127,6 +127,8 @@ struct AddTorrentView: View {
                     .font(.footnote)
                     .foregroundStyle(.orange)
             }
+        } header: {
+            Text(OrbixStrings.labelMagnetURL)
         } footer: {
             Text(String(localized: "粘贴 magnet:?xt=… 磁力链接或 .torrent 的 http(s) 链接，每行一个，可一次添加多个。", bundle: .module, comment: "Magnet format hint"))
         }
@@ -174,7 +176,7 @@ struct AddTorrentView: View {
     }
 
     private var optionsSection: some View {
-        Section(OrbixStrings.sectionAdvancedOptions) {
+        Section {
             LabeledContent(OrbixStrings.phCategoryPlaceholder) {
                 TextField(String(localized: "可选", bundle: .module, comment: "Optional"), text: $category)
                     .multilineTextAlignment(.trailing)
@@ -192,6 +194,8 @@ struct AddTorrentView: View {
                     .disableAutocorrection(true)
             }
             Toggle(String(localized: "添加后暂停", bundle: .module, comment: "Add paused"), isOn: $addPaused)
+        } header: {
+            Text(OrbixStrings.sectionAdvancedOptions)
         } footer: {
             Text(String(localized: "分类、标签和保存路径会记住上次填写的内容，下次添加时自动带出；清空即可恢复默认。", bundle: .module, comment: "Remember add options hint"))
         }
