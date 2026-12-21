@@ -51,11 +51,11 @@ struct MovieDiscoveryView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     if mediaType == .movies {
                         NavigationLink { RadarrSettingsView() } label: {
-                            Image(systemName: "gearshape").accessibilityLabel("Radarr 设置")
+                            Image(systemName: "gearshape").accessibilityLabel(String(localized: "Radarr 设置", comment: "Radarr settings"))
                         }
                     } else {
                         NavigationLink { SonarrSettingsView() } label: {
-                            Image(systemName: "gearshape").accessibilityLabel("Sonarr 设置")
+                            Image(systemName: "gearshape").accessibilityLabel(String(localized: "Sonarr 设置", comment: "Sonarr settings"))
                         }
                     }
                 }
@@ -63,15 +63,15 @@ struct MovieDiscoveryView: View {
                     if mediaType == .movies {
                         HStack(spacing: 16) {
                             NavigationLink { RadarrQueueHistoryView() } label: {
-                                Image(systemName: "list.bullet.rectangle").accessibilityLabel("Radarr 队列与历史")
+                                Image(systemName: "list.bullet.rectangle").accessibilityLabel(String(localized: "Radarr 队列与历史", comment: "Radarr queue and history"))
                             }.disabled(!isConfigured)
                             NavigationLink { RadarrSearchView() } label: {
-                                Image(systemName: "magnifyingglass").accessibilityLabel("搜索电影")
+                                Image(systemName: "magnifyingglass").accessibilityLabel(String(localized: "搜索电影", comment: "Search movies"))
                             }.disabled(!isConfigured)
                         }
                     } else {
                         NavigationLink { SonarrQueueView() } label: {
-                            Image(systemName: "list.bullet.rectangle").accessibilityLabel("Sonarr 队列")
+                            Image(systemName: "list.bullet.rectangle").accessibilityLabel(String(localized: "Sonarr 队列", comment: "Sonarr queue"))
                         }
                     }
                 }

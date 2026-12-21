@@ -21,6 +21,10 @@ struct TorrentDetailFileSheet: View {
                                     selectedFileIndices.insert(index)
                                 }
                             }
+                            .accessibilityLabel(selectedFileIndices.contains(index)
+                                ? String(localized: "取消选择文件", comment: "Deselect file")
+                                : String(localized: "选择文件", comment: "Select file"))
+                            .accessibilityAddTraits(.isButton)
 
                         VStack(alignment: .leading, spacing: 4) {
                             Text(file.name)

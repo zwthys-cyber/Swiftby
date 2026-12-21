@@ -236,6 +236,7 @@ struct SettingsView: View {
                             Image(systemName: "lock.fill")
                                 .font(.caption2)
                                 .foregroundStyle(.green)
+                                .accessibilityLabel(String(localized: "已启用 HTTPS", comment: "HTTPS enabled"))
                         }
                     }
 
@@ -340,7 +341,7 @@ struct SettingsView: View {
                     }
                 }
                 Spacer()
-                Image(systemName: "chevron.right")
+                Image(systemName: "chevron.right").accessibilityHidden(true)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.tertiary)
             }

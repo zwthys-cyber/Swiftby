@@ -75,6 +75,7 @@ struct ServerManagementView: View {
                     } label: {
                         Image(systemName: "plus")
                     }
+                    .accessibilityLabel(OrbixStrings.navAddServer)
                 }
             }
         }

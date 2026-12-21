@@ -140,7 +140,7 @@ struct TorrentRow: View {
                 .foregroundStyle(.green)
                 .accessibilityLabel(OrbixStrings.filterCompleted)
         } else {
-            Image(systemName: "chevron.right")
+            Image(systemName: "chevron.right").accessibilityHidden(true)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.tertiary)
         }

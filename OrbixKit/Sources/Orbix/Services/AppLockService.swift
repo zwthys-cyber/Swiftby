@@ -192,6 +192,7 @@ private struct LockScreen: View {
                         .foregroundStyle(Color.accentColor)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(OrbixStrings.lockUnlockReason)
 
                 Text(String(localized: "轻点以验证身份", comment: "Tap to verify identity"))
                     .font(.subheadline)
