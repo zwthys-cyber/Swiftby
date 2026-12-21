@@ -231,20 +231,19 @@ extension VideoPlayer.UIContainerViewController {
                 extent: extent
             )
             let feedback = state.levelFeedback
-            let onLeft = horizontal ? !volume : state.panRoute == .left
             if volume {
                 guard let slider = feedback.volume.subviews.compactMap({ $0 as? UISlider }).first,
                       slider.isEnabled else {
                     feedback.show(CGFloat(AVAudioSession.sharedInstance().outputVolume),
-                                  symbol: "speaker.slash", left: onLeft)
+                                  kind: .unavailable)
                     return
                 }
                 slider.setValue(Float(target), animated: false)
                 slider.sendActions(for: .valueChanged)
-                feedback.show(target, symbol: target == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill", left: onLeft)
+                feedback.show(target, kind: .volume)
             } else if let screen = view.window?.windowScene?.screen {
                 screen.brightness = target
-                feedback.show(target, symbol: "sun.max.fill", left: onLeft)
+                feedback.show(screen.brightness, kind: .brightness)
             }
         }
     }

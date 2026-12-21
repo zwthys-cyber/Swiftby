@@ -69,3 +69,8 @@ let single = SubtitleBands(size: CGSize(width: 375, height: 812), top: 50, botto
                            buttonsCenter: nil, buttonsHeight: 0, dual: false)
 precondition(single.frame.height == 726)
 print("Subtitle layout and web listing checks passed")
+
+precondition(Policy.volumeThumbOffset(level: 0, width: 109) == 0)
+precondition(Policy.volumeThumbOffset(level: 0.25, width: 109) == 25)
+precondition(Policy.volumeThumbOffset(level: 1, width: 109) == 100)
+precondition(Policy.volumeThumbOffset(level: 1, width: 4) == 0)

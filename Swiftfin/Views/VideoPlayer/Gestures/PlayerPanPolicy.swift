@@ -33,6 +33,10 @@ enum PlayerPanPolicy {
         return fraction < 0.5 ? .left : .right
     }
 
+    static func volumeThumbOffset(level: CGFloat, width: CGFloat) -> CGFloat {
+        max(0, width - 9) * min(1, max(0, level))
+    }
+
     static func level(start: CGFloat, travel: CGFloat, extent: CGFloat) -> CGFloat {
         let range = min(420, max(140, extent * 0.55))
         return min(1, max(0, start + travel / range))
