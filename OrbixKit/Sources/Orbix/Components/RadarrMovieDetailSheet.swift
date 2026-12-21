@@ -28,6 +28,10 @@ struct RadarrMovieDetailSheet: View {
     @State private var releaseSearchToken: UUID?
     @State private var releaseSearchTimer: Task<Void, Never>?
     @State private var elapsedSearchSeconds = 0
+    @State private var savedQuality = 0
+    @State private var savedMonitored = true
+    @State private var isSavingConfig = false
+    @State private var showConfigSavedToast = false
 
     var body: some View {
         NavigationStack {
@@ -41,8 +45,10 @@ struct RadarrMovieDetailSheet: View {
                 headerSection
                 LibraryMatchSection(movie: movie)
 
-                if !movie.isInLibrary {
-                    Section(registeredMovieID == nil ? "添加电影设置" : "电影配置（已登记）") {
+                if registeredMovieID != nil {
+                    registeredConfigSection
+                } else if !movie.isInLibrary {
+                    Section("添加电影设置") {
                         Picker("质量配置", selection: $selectedQuality) {
                             Text("请选择").tag(0)
                             ForEach(qualityProfiles) { Text($0.name).tag($0.id) }
@@ -111,6 +117,7 @@ struct RadarrMovieDetailSheet: View {
         } message: {
             Text(pendingRelease?.rejectionReason ?? "请先确认片名、年份、画质和做种数。")
         }
+        .toast(isPresented: $showConfigSavedToast, type: .success, message: String(localized: "配置已保存", comment: "Configuration saved"))
         .toast(isPresented: $showAddedToast, type: .success, message: String(localized: "已添加到下载队列", comment: "Added to download queue"))
         .toast(isPresented: $showErrorToast, type: .error, message: errorMessage ?? String(localized: "操作失败", comment: "Operation failed"))
     }
@@ -170,6 +177,70 @@ struct RadarrMovieDetailSheet: View {
                 }
             }
             .padding(.vertical, 4)
+        }
+    }
+
+    // MARK: - 已登记电影配置
+
+    private var configChanged: Bool {
+        selectedQuality != savedQuality || monitorMovie != savedMonitored
+    }
+
+    private var registeredConfigSection: some View {
+        Section("电影配置") {
+            Picker("质量配置", selection: $selectedQuality) {
+                Text("请选择").tag(0)
+                ForEach(qualityProfiles) { Text($0.name).tag($0.id) }
+            }
+            .disabled(isSavingConfig)
+            Toggle("监控后续画质升级", isOn: $monitorMovie)
+                .disabled(isSavingConfig)
+            if configChanged {
+                Button {
+                    saveConfig()
+                } label: {
+                    HStack {
+                        Label("保存配置", systemImage: "checkmark.circle.fill")
+                            .fontWeight(.semibold)
+                        Spacer()
+                        if isSavingConfig { ProgressView().controlSize(.small) }
+                    }
+                }
+                .disabled(isSavingConfig || selectedQuality == 0)
+            }
+            Text("修改质量配置后，Radarr 会按新配置判断是否需要升级已入库文件；关闭监控后不再自动升级。")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func saveConfig() {
+        guard let id = registeredMovieID, selectedQuality != 0 else { return }
+        isSavingConfig = true
+        let quality = selectedQuality
+        let monitored = monitorMovie
+        Task {
+            do {
+                try await RadarrApi.shared.updateMovie(id: id, qualityProfileId: quality,
+                                                       monitored: monitored)
+                await MainActor.run {
+                    savedQuality = quality
+                    savedMonitored = monitored
+                    isSavingConfig = false
+                    AppHaptics.success()
+                    showConfigSavedToast = true
+                    Task {
+                        try? await Task.sleep(nanoseconds: 2_000_000_000)
+                        showConfigSavedToast = false
+                    }
+                }
+            } catch {
+                await MainActor.run {
+                    isSavingConfig = false
+                    errorMessage = error.localizedDescription
+                    AppHaptics.error()
+                    showErrorToast = true
+                }
+            }
         }
     }
 
@@ -329,6 +400,15 @@ struct RadarrMovieDetailSheet: View {
             let savedFolder = defaults.string(forKey: "radarr_root_folder") ?? ""
             selectedQuality = p.contains { $0.id == savedID } ? savedID : (p.count == 1 ? p[0].id : 0)
             selectedFolder = f.contains { $0.path == savedFolder } ? savedFolder : (f.count == 1 ? f[0].path : "")
+            if let id = registeredMovieID,
+               let current = try? await RadarrApi.shared.movie(id: id) {
+                if let quality = current.qualityProfileId, quality > 0 {
+                    selectedQuality = quality
+                    savedQuality = quality
+                }
+                monitorMovie = current.monitored ?? true
+                savedMonitored = monitorMovie
+            }
         } catch { releaseError = error.localizedDescription }
     }
 
@@ -371,6 +451,8 @@ struct RadarrMovieDetailSheet: View {
                         await MainActor.run {
                             guard releaseSearchToken == token else { return }
                             registeredMovieID = id
+                            savedQuality = quality
+                            savedMonitored = monitored
                             if knownID == nil {
                                 NotificationCenter.default.post(
                                     name: Notification.Name("orbix.radarrLibraryChanged"), object: nil,

@@ -45,9 +45,14 @@ struct MovieDiscoveryView: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink { RadarrSearchView() } label: {
-                        Image(systemName: "magnifyingglass").accessibilityLabel("搜索电影")
-                    }.disabled(!isConfigured)
+                    HStack(spacing: 16) {
+                        NavigationLink { RadarrQueueHistoryView() } label: {
+                            Image(systemName: "list.bullet.rectangle").accessibilityLabel("Radarr 队列与历史")
+                        }.disabled(!isConfigured)
+                        NavigationLink { RadarrSearchView() } label: {
+                            Image(systemName: "magnifyingglass").accessibilityLabel("搜索电影")
+                        }.disabled(!isConfigured)
+                    }
                 }
             }
             .safeAreaInset(edge: .top, spacing: 0) {

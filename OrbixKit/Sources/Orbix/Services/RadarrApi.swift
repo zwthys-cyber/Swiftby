@@ -284,6 +284,31 @@ actor RadarrApi {
         }
     }
 
+    func movie(id: Int) async throws -> RadarrMovie {
+        let data = try await request("movie/\(id)", timeout: 30)
+        return try JSONDecoder().decode(RadarrMovie.self, from: data)
+    }
+
+    /// 修改已登记电影的质量配置与监控状态。
+    /// 先 GET 完整对象再改两个字段 PUT 回去，避免丢掉 path/images 等服务端字段。
+    func updateMovie(id: Int, qualityProfileId: Int, monitored: Bool) async throws {
+        let data = try await request("movie/\(id)", timeout: 30)
+        guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw URLError(.badServerResponse)
+        }
+        let payload = Self.mutatedMoviePayload(object, qualityProfileId: qualityProfileId, monitored: monitored)
+        let body = try JSONSerialization.data(withJSONObject: payload)
+        _ = try await request("movie/\(id)", method: "PUT", body: body, timeout: 60)
+    }
+
+    static func mutatedMoviePayload(_ object: [String: Any], qualityProfileId: Int,
+                                    monitored: Bool) -> [String: Any] {
+        var payload = object
+        payload["qualityProfileId"] = qualityProfileId
+        payload["monitored"] = monitored
+        return payload
+    }
+
     func queue(pageSize: Int = 100) async throws -> RadarrQueuePage {
         let data = try await request("queue", query: [
             URLQueryItem(name: "page", value: "1"),

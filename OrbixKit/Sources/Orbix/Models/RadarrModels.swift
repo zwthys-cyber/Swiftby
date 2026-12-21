@@ -170,6 +170,8 @@ struct RadarrMovie: Codable, Identifiable, Equatable {
     let isExcluded: Bool?
     let isRecommendation: Bool?
     let studio: String?
+    var qualityProfileId: Int?
+    var monitored: Bool?
 
     var id: Int { tmdbId }
 
@@ -186,7 +188,7 @@ struct RadarrMovie: Codable, Identifiable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case libraryId = "id"
-        case title, year, tmdbId, overview, remotePoster, runtime, genres, ratings, hasFile, images, originalTitle, studio, alternateTitles, isExisting, isTrending, isPopular, isExcluded, isRecommendation
+        case title, year, tmdbId, overview, remotePoster, runtime, genres, ratings, hasFile, images, originalTitle, studio, alternateTitles, isExisting, isTrending, isPopular, isExcluded, isRecommendation, qualityProfileId, monitored
     }
 
     static func == (lhs: RadarrMovie, rhs: RadarrMovie) -> Bool {

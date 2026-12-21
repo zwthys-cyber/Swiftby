@@ -81,6 +81,16 @@ struct SettingsView: View {
                         }
                     }
                     NavigationLink {
+                        RadarrQueueHistoryView()
+                    } label: {
+                        Label {
+                            Text(String(localized: "Radarr 队列与历史", comment: "Radarr queue and history"))
+                        } icon: {
+                            Image(systemName: "list.bullet.rectangle")
+                                .foregroundStyle(.orange)
+                        }
+                    }
+                    NavigationLink {
                         ProwlarrSettingsView()
                     } label: {
                         HStack {
