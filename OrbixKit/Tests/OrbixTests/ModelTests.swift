@@ -67,7 +67,7 @@ final class TrackerStatusTests: XCTestCase {
     }
 }
 
-final class ServerConfigTests: XCTestCase {
+final class ServerConfigURLTests: XCTestCase {
     func testServerConfigURL() {
         let config = ServerConfig(name: "Test", host: "192.168.1.1", port: 8080, username: "admin", password: "pass", https: false)
         XCTAssertEqual(config.url, "http://192.168.1.1:8080")
