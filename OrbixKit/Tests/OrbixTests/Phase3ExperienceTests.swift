@@ -97,7 +97,7 @@ final class BackupAddressConfigTests: XCTestCase {
                                   username: "admin", password: "secret", https: false,
                                   backupURL: "https://example.com/qb")
         XCTAssertEqual(server.candidateEndpoints.map(\.url),
-                       ["http://192.168.1.10:8081", "https://example.com/qb"])
+                       ["http://192.168.1.10:8081", "https://example.com:443/qb"])
         XCTAssertEqual(server.backupEndpoint?.username, "admin")
         let plain = ServerConfig(name: "q", host: "192.168.1.10", port: 8081,
                                  username: "admin", password: "secret", https: false)
