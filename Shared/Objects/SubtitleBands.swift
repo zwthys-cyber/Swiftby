@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// Both text tracks share one bottom-aligned stack. Only move the whole stack
