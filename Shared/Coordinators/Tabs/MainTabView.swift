@@ -34,11 +34,11 @@ struct MainTabView: View {
         #if os(iOS)
         TabCoordinator {
             TabItem.contentGroup(provider: DefaultContentGroupProvider())
-            TabItem(id: "orbix-discovery", title: "发现", systemImage: "sparkles") {
+            TabItem(id: "orbix-discovery", title: L10n.discover, systemImage: "sparkles") {
                 OrbixLibraryPanel(discovery: true)
             }
             TabItem.search
-            TabItem(id: "orbix-downloads", title: "下载", systemImage: "arrow.down.circle") {
+            TabItem(id: "orbix-downloads", title: L10n.downloads, systemImage: "arrow.down.circle") {
                 OrbixLibraryPanel(discovery: false)
             }
             TabItem.media

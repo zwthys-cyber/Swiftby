@@ -513,7 +513,7 @@ struct TorrentDetailView: View {
                 refreshError = nil
             }
         } catch is CancellationError { return }
-        catch { refreshError = "刷新失败：\(error.localizedDescription)" }
+        catch { refreshError = String(format: String(localized: "刷新失败：%@", bundle: .module, comment: "Refresh failed"), error.localizedDescription) }
     }
 
     private func refreshFilesTrackers() async {

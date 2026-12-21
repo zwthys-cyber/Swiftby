@@ -2211,6 +2211,20 @@ internal enum L10n {
   /// This controls what the server sends. HDR output rendering in the MPV player is configured under Video Player settings.
   internal static let forceHDRTranscodeCrossReference = L10n.tr("Localizable", "forceHDRTranscodeCrossReference", fallback: "This controls what the server sends. HDR output rendering in the MPV player is configured under Video Player settings.")
 
+  /// Fit
+  internal static let aspectModeFit = L10n.tr("Localizable", "aspectModeFit", fallback: "Fit")
+  /// Fill (crop)
+  internal static let aspectModeFill = L10n.tr("Localizable", "aspectModeFill", fallback: "Fill (crop)")
+  /// Stretch to fill
+  internal static let aspectModeStretch = L10n.tr("Localizable", "aspectModeStretch", fallback: "Stretch to fill")
+  /// Original size
+  internal static let aspectModeOriginal = L10n.tr("Localizable", "aspectModeOriginal", fallback: "Original size")
+  /// Aspect ratio: %@
+  internal static func aspectModeToast(_ p1: Any) -> String {
+    return L10n.tr("Localizable", "aspectModeToast", String(describing: p1), fallback: "Aspect ratio: %@")
+  }
+  /// Discover
+  internal static let discover = L10n.tr("Localizable", "discover", fallback: "Discover")
 }
 
 extension L10n {

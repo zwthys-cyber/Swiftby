@@ -67,12 +67,12 @@ extension VideoPlayer {
 
             var displayName: String {
                 switch self {
-                case .fit: "适应"
-                case .fill: "填充裁切"
-                case .stretch: "拉伸铺满"
+                case .fit: L10n.aspectModeFit
+                case .fill: L10n.aspectModeFill
+                case .stretch: L10n.aspectModeStretch
                 case .ratio16x9: "16:9"
                 case .ratio4x3: "4:3"
-                case .original: "原始尺寸"
+                case .original: L10n.aspectModeOriginal
                 }
             }
 
@@ -659,7 +659,7 @@ extension VideoPlayer {
             aspectMode = mode
             mode.persist()
             if announce {
-                toastProxy.present("画面比例：\(mode.displayName)", systemName: "aspectratio")
+                toastProxy.present(L10n.aspectModeToast(mode.displayName), systemName: "aspectratio")
             }
         }
 

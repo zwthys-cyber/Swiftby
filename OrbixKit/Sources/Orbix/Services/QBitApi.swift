@@ -168,7 +168,7 @@ actor QBitApi {
 
     func connect() async -> ConnectResult {
         guard let server = activeServer else {
-            return ConnectResult(status: .unknown, message: "No server configured")
+            return ConnectResult(status: .unknown, message: String(localized: "未配置服务器", bundle: .module, comment: "No server configured"))
         }
         return await login(server: server)
     }
@@ -181,7 +181,7 @@ actor QBitApi {
            let index = candidates.firstIndex(where: { $0.url == activeEndpoint.url }), index > 0 {
             candidates.swapAt(0, index)
         }
-        var lastResult = ConnectResult(status: .unknown, message: "Invalid URL")
+        var lastResult = ConnectResult(status: .unknown, message: String(localized: "地址无效", bundle: .module, comment: "Invalid URL"))
         for candidate in candidates {
             guard !candidate.url.isEmpty,
                   let url = URL(string: "\(candidate.url)/api/v2/auth/login") else { continue }
@@ -216,7 +216,7 @@ actor QBitApi {
             let (data, response) = try await loginSession.data(for: req)
             guard generation == serverGeneration else { return .unknown(String(localized: "服务器已切换，请重新连接", bundle: .module, comment: "Server switched")) }
             guard let httpResp = response as? HTTPURLResponse else {
-                return ConnectResult(status: .unknown, message: "Invalid response")
+                return ConnectResult(status: .unknown, message: String(localized: "服务器响应无效", bundle: .module, comment: "Invalid response"))
             }
 
             if httpResp.statusCode == 200 || httpResp.statusCode == 204 {
@@ -404,8 +404,8 @@ enum ApiError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidURL: return "Invalid URL"
-        case .unauthorized: return "Unauthorized"
+        case .invalidURL: return String(localized: "地址无效", bundle: .module, comment: "Invalid URL")
+        case .unauthorized: return String(localized: "未授权", bundle: .module, comment: "Unauthorized")
         case .networkError(let msg): return msg
         case .http(let code): return String(format: String(localized: "服务器返回 HTTP %d", bundle: .module, comment: "Server returned HTTP"), code)
         }

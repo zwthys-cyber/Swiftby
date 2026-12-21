@@ -152,7 +152,7 @@ private struct MovieRow: View {
                         }
                     }
                     if let runtime = movie.runtime, runtime > 0 {
-                        Text("\(runtime) 分钟")
+                        Text(String(format: String(localized: "%d 分钟", bundle: .module, comment: "Runtime minutes"), runtime))
                     }
                 }
                 .font(.caption)
