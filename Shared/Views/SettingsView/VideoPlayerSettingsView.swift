@@ -153,8 +153,17 @@ struct VideoPlayerSettingsView: View {
 
             PlatformPicker(L10n.player, selection: $mediaPlayerType)
 
+            #if os(iOS)
+            Menu {
+                HDRModeChoices(selection: $hdrMode)
+            } label: {
+                LabeledContent(L10n.hdrOutputMPV, value: hdrMode.localizedName)
+            }
+            .disabled(mediaPlayerType != .mpv)
+            #else
             PlatformPicker(L10n.hdrOutputMPV, selection: $hdrMode)
                 .disabled(mediaPlayerType != .mpv)
+            #endif
 
             ChevronButton(L10n.playbackQuality) {
                 router.route(to: .playbackQualitySettings)

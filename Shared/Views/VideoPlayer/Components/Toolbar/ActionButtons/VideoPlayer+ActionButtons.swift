@@ -59,8 +59,8 @@ extension VideoPlayer.PlaybackControls.Toolbar {
                 filteredButtons.removeAll(equalTo: .playbackSettings)
             }
 
-            // HDR policy only exists on the MPV player
-            if !(mediaSession.player is MPVMediaPlayer) {
+            // AVPlayer exposes read-only signal information.
+            if !(mediaSession.player is MPVMediaPlayer || mediaSession.player is AVMediaPlayer) {
                 filteredButtons.removeAll(equalTo: .hdr)
             }
 

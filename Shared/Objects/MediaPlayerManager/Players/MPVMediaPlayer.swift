@@ -26,24 +26,8 @@ final class MPVMediaPlayer {
     // cache-pause stays enabled inside MPVUI; these values make resume wait
     // for a real cushion instead of stuttering. Reconnect options let lavf
     // reopen a dropped HTTP stream transparently.
-    let player = MPVPlayer(
-        configuration: .init(
-            additionalOptions: [
-                "network-timeout": "20",
-                "stream-lavf-o": "reconnect=1,reconnect_streamed=1,reconnect_delay_max=5",
-            ],
-            audio: .init(audioSession: .hostManaged),
-            cache: .init(
-                mode: .enabled,
-                maximumBytes: 256 * 1024 * 1024,
-                maximumBackBytes: 64 * 1024 * 1024
-            ),
-            hdrPolicy: Defaults[.VideoPlayer.hdrMode].mpvPolicy,
-            initialBufferDuration: .seconds(2),
-            networkCacheDuration: .seconds(30),
-            rebufferDuration: .seconds(3)
-        )
-    )
+    let player: MPVPlayer
+    let activeHDRMode: HDRPlaybackMode
     private let textSubtitles = TextSubtitlePresentation()
 
     @ObservationIgnored
@@ -95,7 +79,27 @@ final class MPVMediaPlayer {
     private var automaticPiPObservation: AnyCancellable?
     #endif
 
-    init() {
+    init(hdrMode: HDRPlaybackMode? = nil) {
+        let mode = hdrMode ?? Defaults[.VideoPlayer.hdrMode]
+        activeHDRMode = mode
+        player = MPVPlayer(
+            configuration: .init(
+                additionalOptions: [
+                    "network-timeout": "20",
+                    "stream-lavf-o": "reconnect=1,reconnect_streamed=1,reconnect_delay_max=5",
+                ],
+                audio: .init(audioSession: .hostManaged),
+                cache: .init(
+                    mode: .enabled,
+                    maximumBytes: 256 * 1024 * 1024,
+                    maximumBackBytes: 64 * 1024 * 1024
+                ),
+                hdrPolicy: mode.mpvPolicy,
+                initialBufferDuration: .seconds(2),
+                networkCacheDuration: .seconds(30),
+                rebufferDuration: .seconds(3)
+            )
+        )
         let logger = Logger.swiftfin()
 
         player.logHandler = { message in
@@ -254,6 +258,7 @@ extension MPVMediaPlayer: VideoMediaPlayer {
     @ContentBuilder
     func videoPlayerBody(layout: VideoPlayer.VideoLayout) -> some View {
         MPVVideoPlayerView(player: player, textSubtitles: textSubtitles, layout: layout, isPictureInPictureActive: isPiPActive)
+            .id(ObjectIdentifier(player))
     }
 
     /// Replacing an item keeps MPVUI's native client and renderer available for the next load.

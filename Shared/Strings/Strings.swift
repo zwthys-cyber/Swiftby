@@ -2216,6 +2216,62 @@ internal enum L10n {
   internal static let yes = L10n.tr("Localizable", "yes", fallback: "Yes")
   /// Zoom
   internal static let zoom = L10n.tr("Localizable", "zoom", fallback: "Zoom")
+  /// Always request HDR
+  internal static let hdrRequestAlways = L10n.tr("Localizable", "hdrRequestAlways", fallback: "Always request HDR")
+  /// Convert to SDR
+  internal static let hdrConvertSDR = L10n.tr("Localizable", "hdrConvertSDR", fallback: "Convert to SDR")
+  /// Unconfirmed
+  internal static let hdrUnconfirmed = L10n.tr("Localizable", "hdrUnconfirmed", fallback: "Unconfirmed")
+  /// Unusual HDR metadata. The codec or bit depth conflicts with the HDR tag. Check another version of this movie.
+  internal static let hdrMetadataWarning = L10n.tr("Localizable", "hdrMetadataWarning", fallback: "Unusual HDR metadata. The codec or bit depth conflicts with the HDR tag. Check another version of this movie.")
+  /// The decoder rejected the Dolby Vision metadata.
+  internal static let hdrRejected = L10n.tr("Localizable", "hdrRejected", fallback: "The decoder rejected the Dolby Vision metadata.")
+  /// The current display does not report HDR support.
+  internal static let hdrDisplayUnsupported = L10n.tr("Localizable", "hdrDisplayUnsupported", fallback: "The current display does not report HDR support.")
+  /// The display currently has insufficient brightness headroom for HDR.
+  internal static let hdrHeadroom = L10n.tr("Localizable", "hdrHeadroom", fallback: "The display currently has insufficient brightness headroom for HDR.")
+  /// The current playback path could not apply the requested configuration.
+  internal static let hdrFallback = L10n.tr("Localizable", "hdrFallback", fallback: "The current playback path could not apply the requested configuration.")
+  /// Render target
+  internal static let hdrTarget = L10n.tr("Localizable", "hdrTarget", fallback: "Render target")
+  /// Screen output
+  internal static let hdrScreen = L10n.tr("Localizable", "hdrScreen", fallback: "Screen output")
+  /// Decoder signal
+  internal static let hdrSignal = L10n.tr("Localizable", "hdrSignal", fallback: "Decoder signal")
+  /// The system has not confirmed screen output. The render target shows the player configuration only.
+  internal static let hdrNoEvidence = L10n.tr("Localizable", "hdrNoEvidence", fallback: "The system has not confirmed screen output. The render target shows the player configuration only.")
+  /// The system player handles dynamic range automatically. Manual controls are available in MPV.
+  internal static let hdrAutomaticSystem = L10n.tr("Localizable", "hdrAutomaticSystem", fallback: "The system player handles dynamic range automatically. Manual controls are available in MPV.")
+  /// Active mode
+  internal static let hdrModeNow = L10n.tr("Localizable", "hdrModeNow", fallback: "Active mode")
+  /// Next player launch
+  internal static let hdrNext = L10n.tr("Localizable", "hdrNext", fallback: "Next player launch")
+  /// Output preference
+  internal static let hdrChoose = L10n.tr("Localizable", "hdrChoose", fallback: "Output preference")
+  /// Apply now and resume here
+  internal static let hdrApplyResume = L10n.tr("Localizable", "hdrApplyResume", fallback: "Apply now and resume here")
+  /// Save for next player launch
+  internal static let hdrLater = L10n.tr("Localizable", "hdrLater", fallback: "Save for next player launch")
+  /// Resume is unavailable during live playback, seeking, buffering or Picture in Picture.
+  internal static let hdrApplyUnavailable = L10n.tr("Localizable", "hdrApplyUnavailable", fallback: "Resume is unavailable during live playback, seeking, buffering or Picture in Picture.")
+  /// Requesting HDR cannot restore highlights missing from an SDR source.
+  internal static let hdrAlwaysHint = L10n.tr("Localizable", "hdrAlwaysHint", fallback: "Requesting HDR cannot restore highlights missing from an SDR source.")
+  /// Limited HDR
+  internal static let hdrLimited = L10n.tr("Localizable", "hdrLimited", fallback: "Limited HDR")
+  /// Dynamic range
+  internal static let hdrStatus = L10n.tr("Localizable", "hdrStatus", fallback: "Dynamic range")
+  /// Source tag
+  internal static let hdrSourceTag = L10n.tr("Localizable", "hdrSourceTag", fallback: "Source tag")
+  /// Target
+  internal static let hdrTargetOnly = L10n.tr("Localizable", "hdrTargetOnly", fallback: "Target")
+  /// Screen output unconfirmed
+  internal static let hdrNoScreen = L10n.tr("Localizable", "hdrNoScreen", fallback: "Screen output unconfirmed")
+  /// Check source tag
+  internal static let hdrBadTag = L10n.tr("Localizable", "hdrBadTag", fallback: "Check source tag")
+  /// Dolby Vision metadata validated
+  internal static let hdrNativeValidated = L10n.tr("Localizable", "hdrNativeValidated", fallback: "Dolby Vision metadata validated")
+  /// Open the player again to use the saved mode, or apply it now.
+  internal static let hdrPendingInfo = L10n.tr("Localizable", "hdrPendingInfo", fallback: "Open the player again to use the saved mode, or apply it now.")
   /// HDR output (MPV)
   internal static let hdrOutputMPV = L10n.tr("Localizable", "hdrOutputMPV", fallback: "HDR output (MPV)")
   /// HDR mode applies from the next playback

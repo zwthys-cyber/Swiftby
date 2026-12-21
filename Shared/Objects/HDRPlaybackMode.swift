@@ -25,9 +25,9 @@ enum HDRPlaybackMode: String, CaseIterable, Displayable, Storable {
         case .automatic:
             L10n.auto
         case .always:
-            L10n.always
+            L10n.hdrRequestAlways
         case .off:
-            L10n.off
+            L10n.hdrConvertSDR
         }
     }
 
@@ -36,9 +36,9 @@ enum HDRPlaybackMode: String, CaseIterable, Displayable, Storable {
         case .automatic:
             L10n.auto
         case .always:
-            L10n.always
+            L10n.hdrRequestAlways
         case .off:
-            L10n.off
+            L10n.hdrConvertSDR
         }
     }
 

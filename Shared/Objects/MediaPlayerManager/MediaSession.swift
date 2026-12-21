@@ -271,6 +271,20 @@ final class MediaSession {
         return resolve(nextIntent)
     }
 
+    var canChangeHDRNow: Bool {
+        guard let engine = player as? MPVMediaPlayer else { return false }
+        return state == .playback && canSeek && !isSeeking && playbackItem != nil
+            && !engine.isPiPActive && !engine.isPiPTransitioning && !isAdvancingQueue && !playbackState.isBuffering
+    }
+
+    // Reuse the existing transfer barrier and recovery path. currentIntent()
+    // preserves position, queue, quality and selected audio/subtitle tracks.
+    func applyHDRMode(_ mode: HDRPlaybackMode) {
+        guard canChangeHDRNow, let engine = player as? MPVMediaPlayer,
+              engine.activeHDRMode != mode else { return }
+        transfer(to: MPVMediaPlayer(hdrMode: mode))
+    }
+
     /// Re-negotiate for each destination, retaining the local engine and desired transport state.
     @discardableResult
     func transfer(to destination: any MediaPlayer) -> Task<Void, Never>? {
@@ -618,6 +632,10 @@ final class MediaSession {
     private func reportPlaybackStarted() {
         guard !hasReportedPlayback, let playbackItem else { return }
 
+        if let engine = player as? MPVMediaPlayer, handoffRecovery?.player is MPVMediaPlayer {
+            Defaults[.VideoPlayer.hdrMode] = engine.activeHDRMode
+        }
+        if let player, player.playbackLocation == .local { localPlayer = player }
         handoffRecovery = nil
         hasReportedPlayback = true
         progressReporter.start(playbackItem)
