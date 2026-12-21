@@ -36,9 +36,9 @@ struct RadarrConfig: Equatable {
     }
 
     /// 把用户粘贴的地址规范化为可直接拼 /api/v3 的 base URL。
-    /// 裸 IP / 本地主机补 http 和默认端口 7878，裸域名补 https，
+    /// 裸 IP / 本地主机补 http 和默认端口（Radarr 7878，qBittorrent 登录传 8080），裸域名补 https，
     /// 保留反向代理子路径，去掉尾部斜杠、query 和误粘的 /api/v3。
-    static func normalizedURL(_ raw: String) -> String? {
+    static func normalizedURL(_ raw: String, defaultPort: Int = 7878) -> String? {
         var text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
 
@@ -71,7 +71,7 @@ struct RadarrConfig: Equatable {
         components.path = path
 
         if components.port == nil && scheme == "http" && isLocalHost(host) {
-            components.port = 7878
+            components.port = defaultPort
         }
 
         guard let result = components.url?.absoluteString else { return nil }

@@ -7,6 +7,14 @@ final class RadarrConfigTests: XCTestCase {
                        "http://192.168.1.10:7878")
     }
 
+    func testNormalizedURL_customDefaultPort_forQBitLogin() {
+        // LoginView 以 defaultPort: 8080 复用本函数规范化 qBittorrent 地址
+        XCTAssertEqual(RadarrConfig.normalizedURL("192.168.1.10", defaultPort: 8080),
+                       "http://192.168.1.10:8080")
+        XCTAssertEqual(RadarrConfig.normalizedURL("192.168.1.10:9090", defaultPort: 8080),
+                       "http://192.168.1.10:9090")
+    }
+
     func testNormalizedURL_bareHostWithPort_addsHTTP() {
         XCTAssertEqual(RadarrConfig.normalizedURL("192.168.1.10:7878"),
                        "http://192.168.1.10:7878")
