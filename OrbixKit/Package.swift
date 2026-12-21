@@ -2,16 +2,9 @@
 import PackageDescription
 let package = Package(
     name: "OrbixKit",
+    // tvOS 声明为 OrbixTVKit 独立包做准备；Orbix target 本身仍是 iOS 专属
+    // （大量 UIKit API），电视端面板在仓库根目录 OrbixTVKit/。
     platforms: [.iOS(.v17), .tvOS(.v17)],
-    products: [
-        .library(name: "Orbix", targets: ["Orbix"]),
-        .library(name: "OrbixTV", targets: ["OrbixTV"])
-    ],
-    targets: [
-        .target(name: "Orbix"),
-        // tvOS 只读面板：独立 target，只用跨平台 SwiftUI/Foundation，
-        // 不给 iOS 专属的 Orbix target 加平台守卫。
-        .target(name: "OrbixTV"),
-        .testTarget(name: "OrbixTests", dependencies: ["Orbix"])
-    ]
+    products: [.library(name: "Orbix", targets: ["Orbix"])],
+    targets: [.target(name: "Orbix"), .testTarget(name: "OrbixTests", dependencies: ["Orbix"])]
 )
