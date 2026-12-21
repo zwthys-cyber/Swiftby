@@ -11,6 +11,7 @@ struct LoginView: View {
 
     @State private var name: String = ""
     @State private var url: String = ""
+    @State private var backupURL: String = ""
     @State private var username: String = ""
     @State private var password: String = ""
     @State private var showPassword: Bool = false
@@ -31,6 +32,7 @@ struct LoginView: View {
         self.onSave = onSave
         _name = State(initialValue: server?.name ?? "")
         _url = State(initialValue: server?.url ?? "")
+        _backupURL = State(initialValue: server?.backupURL ?? "")
         _username = State(initialValue: server?.username ?? "admin")
         _password = State(initialValue: server?.password ?? "")
     }
@@ -39,8 +41,19 @@ struct LoginView: View {
         RadarrConfig.normalizedURL(url, defaultPort: 8080)
     }
 
+    private var normalizedBackupURL: String? {
+        backupURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? ""
+            : RadarrConfig.normalizedURL(backupURL, defaultPort: 8080)
+    }
+
+    private var usesInsecureHTTP: Bool {
+        AddressFallback.isInsecureHTTP(normalizedURL)
+            || AddressFallback.isInsecureHTTP(normalizedBackupURL)
+    }
+
     private var canConnect: Bool {
-        !isConnecting && normalizedURL != nil
+        !isConnecting && normalizedURL != nil && normalizedBackupURL != nil
             && !username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && !password.isEmpty
     }
@@ -66,9 +79,36 @@ struct LoginView: View {
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                         }
+                        divider
+                        labeledRow(String(localized: "备用地址", comment: "Backup address")) {
+                            TextField(String(localized: "可选，如外网域名", comment: "Optional backup address"),
+                                      text: $backupURL)
+                                .multilineTextAlignment(.trailing)
+                                .keyboardType(.URL)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                        }
                     }
-                    footer(String(localized: "直接粘贴 qBittorrent Web UI 的完整地址即可，支持反向代理路径；只填 IP 时自动补 http 和 8080 端口。",
+                    footer(String(localized: "直接粘贴 qBittorrent Web UI 的完整地址即可，支持反向代理路径；只填 IP 时自动补 http 和 8080 端口。填了备用地址后，主地址连不上时会自动切换（内网/外网各填一个）。",
                                   comment: "qBittorrent URL hint"))
+                    if usesInsecureHTTP {
+                        Label(String(localized: "当前使用 HTTP 明文连接，账号密码会以明文传输；仅建议在可信的局域网内使用，外网请用 HTTPS。",
+                                     comment: "Insecure HTTP warning"),
+                              systemImage: "exclamationmark.triangle.fill")
+                            .font(.footnote)
+                            .foregroundStyle(.orange)
+                            .padding(.top, 7)
+                            .padding(.leading, 4)
+                    }
+                    if normalizedBackupURL == nil {
+                        Label(String(localized: "备用地址格式不正确，请粘贴完整 URL 或留空。",
+                                     comment: "Invalid backup address"),
+                              systemImage: "xmark.circle.fill")
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                            .padding(.top, 7)
+                            .padding(.leading, 4)
+                    }
 
                     sectionHeader(String(localized: "认证", comment: "Authentication"))
                     card {
@@ -306,7 +346,7 @@ struct LoginView: View {
     // MARK: - Actions
 
     private func buildConfig() -> ServerConfig? {
-        guard let normalizedURL,
+        guard let normalizedURL, let normalizedBackupURL,
               let components = URLComponents(string: normalizedURL),
               let host = components.host else { return nil }
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -317,7 +357,8 @@ struct LoginView: View {
             username: username.trimmingCharacters(in: .whitespacesAndNewlines),
             password: password,
             https: components.scheme == "https",
-            path: components.path
+            path: components.path,
+            backupURL: normalizedBackupURL
         )
     }
 

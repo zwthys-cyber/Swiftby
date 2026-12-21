@@ -81,4 +81,10 @@ final class PersistenceService {
         set { defaults.set(newValue, forKey: "radarr_https") }
     }
 
+    /// 备用地址（可选，如外网域名）；主地址连不上时自动切换
+    var radarrBackupURL: String {
+        get { defaults.string(forKey: "radarr_backup_url") ?? "" }
+        set { defaults.set(newValue, forKey: "radarr_backup_url") }
+    }
+
 }

@@ -11,8 +11,10 @@ struct ServerConfig: Codable, Identifiable, Equatable {
     var https: Bool
     /// 反向代理子路径，如 /qbittorrent；旧存档没有此字段时解码为 ""
     var path: String = ""
+    /// 备用地址完整 URL（可选）；主地址网络不通时自动切换，账号密码共用
+    var backupURL: String = ""
 
-    init(name: String, host: String, port: Int, username: String, password: String, https: Bool, path: String = "") {
+    init(name: String, host: String, port: Int, username: String, password: String, https: Bool, path: String = "", backupURL: String = "") {
         self.name = name
         self.host = host
         self.port = port
@@ -20,10 +22,11 @@ struct ServerConfig: Codable, Identifiable, Equatable {
         self.password = password
         self.https = https
         self.path = path
+        self.backupURL = backupURL
     }
 
     private enum CodingKeys: String, CodingKey {
-        case name, host, port, username, password, https, path
+        case name, host, port, username, password, https, path, backupURL
     }
 
     init(from decoder: Decoder) throws {
@@ -36,6 +39,7 @@ struct ServerConfig: Codable, Identifiable, Equatable {
         https = try container.decode(Bool.self, forKey: .https)
         // 合成的 Decodable 不会用属性默认值，旧存档缺 path 必须显式兜底
         path = try container.decodeIfPresent(String.self, forKey: .path) ?? ""
+        backupURL = try container.decodeIfPresent(String.self, forKey: .backupURL) ?? ""
     }
 
     var url: String {
@@ -53,6 +57,29 @@ struct ServerConfig: Codable, Identifiable, Equatable {
         components.user = nil
         components.password = nil
         return components.url?.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/")) ?? ""
+    }
+
+    /// 备用地址对应的连接配置（同账号）；未填或格式不对时为 nil
+    var backupEndpoint: ServerConfig? {
+        guard let normalized = RadarrConfig.normalizedURL(backupURL, defaultPort: 8080),
+              let components = URLComponents(string: normalized),
+              let backupHost = components.host else { return nil }
+        return ServerConfig(
+            name: name,
+            host: backupHost,
+            port: components.port ?? (components.scheme == "https" ? 443 : 80),
+            username: username,
+            password: password,
+            https: components.scheme == "https",
+            path: components.path,
+            backupURL: backupURL
+        )
+    }
+
+    /// 依次尝试的连接端点：主地址、备用地址（与主地址相同时去重）
+    var candidateEndpoints: [ServerConfig] {
+        guard let backup = backupEndpoint, backup.url != url else { return [self] }
+        return [self, backup]
     }
 
     static func == (lhs: ServerConfig, rhs: ServerConfig) -> Bool {

@@ -9,6 +9,8 @@ actor RadarrApi {
     private var releaseTasks: [Int: (UUID, Task<[RadarrRelease], Error>)] = [:]
     private var discoveryConfig: RadarrConfig?
     private var discoveryCache: [MovieDiscoveryCategory: (Date, [RadarrMovie])] = [:]
+    /// 本次会话上次连通的地址（主/备用之一），后续请求优先用它
+    private var preferredBaseURL: String?
 
     init(session: URLSession? = nil, config: RadarrConfig? = nil) {
         let cfg = URLSessionConfiguration.ephemeral
@@ -47,7 +49,36 @@ actor RadarrApi {
         let config = overrideConfig ?? configuredOverride ?? RadarrConfig.load()
         guard config.isConfigured else { throw RadarrError.notConfigured }
 
-        var comps = URLComponents(string: "\(config.baseURL)/api/v3/\(path)")
+        // 主地址网络不通时自动切备用地址；连通的地址在本次会话内优先。
+        let candidates = config.candidateBaseURLs(preferred: preferredBaseURL)
+        var lastError: Error = URLError(.badURL)
+        for (index, baseURL) in candidates.enumerated() {
+            do {
+                let data = try await perform(baseURL: baseURL, config: config, path: path,
+                                             query: query, method: method, body: body, timeout: timeout)
+                preferredBaseURL = baseURL
+                return data
+            } catch {
+                lastError = error
+                let hasNext = index < candidates.count - 1
+                guard hasNext, AddressFallback.shouldFallback(error: error, method: method) else {
+                    throw error
+                }
+            }
+        }
+        throw lastError
+    }
+
+    private func perform(
+        baseURL: String,
+        config: RadarrConfig,
+        path: String,
+        query: [URLQueryItem],
+        method: String,
+        body: Data?,
+        timeout: TimeInterval
+    ) async throws -> Data {
+        var comps = URLComponents(string: "\(baseURL)/api/v3/\(path)")
         if !query.isEmpty { comps?.queryItems = query }
         guard let url = comps?.url else { throw URLError(.badURL) }
 

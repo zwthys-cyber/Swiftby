@@ -6,11 +6,14 @@ struct RadarrConfig: Equatable {
     var name: String
     /// 完整实例地址，如 http://192.168.1.10:7878 或 https://example.com/radarr
     var url: String
+    /// 备用地址（可选）；主地址网络不通时自动切换，如内网 IP + 外网域名
+    var backupURL: String
     var apiKey: String
 
-    init(name: String = "Radarr", url: String = "", apiKey: String = "") {
+    init(name: String = "Radarr", url: String = "", backupURL: String = "", apiKey: String = "") {
         self.name = name
         self.url = url
+        self.backupURL = backupURL
         self.apiKey = apiKey
     }
 
@@ -20,6 +23,7 @@ struct RadarrConfig: Equatable {
         self.url = host.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             ? ""
             : QBitApi.buildUrl(host: host, port: port, https: https)
+        self.backupURL = ""
         self.apiKey = apiKey
     }
 
@@ -29,6 +33,13 @@ struct RadarrConfig: Equatable {
     }
 
     var baseURL: String { Self.normalizedURL(url) ?? "" }
+
+    var backupBaseURL: String { Self.normalizedURL(backupURL) ?? "" }
+
+    /// 本次请求依次尝试的地址：会话内上次能通的优先
+    func candidateBaseURLs(preferred: String?) -> [String] {
+        AddressFallback.orderedCandidates(primary: baseURL, backup: backupBaseURL, preferred: preferred)
+    }
 
     var isConfigured: Bool {
         !baseURL.isEmpty
@@ -100,6 +111,7 @@ struct RadarrConfig: Equatable {
         return RadarrConfig(
             name: persistence.radarrName,
             url: url,
+            backupURL: persistence.radarrBackupURL,
             apiKey: KeychainService.loadString(forKey: "radarr_api_key") ?? ""
         )
     }
@@ -110,6 +122,9 @@ struct RadarrConfig: Equatable {
         persistence.radarrURL = baseURL.isEmpty
             ? url.trimmingCharacters(in: .whitespacesAndNewlines)
             : baseURL
+        persistence.radarrBackupURL = backupBaseURL.isEmpty
+            ? backupURL.trimmingCharacters(in: .whitespacesAndNewlines)
+            : backupBaseURL
         // 同步写回旧字段，降级到旧版本时配置还在（子路径会丢失）
         if let components = URLComponents(string: baseURL), let host = components.host {
             persistence.radarrHost = host
@@ -123,6 +138,7 @@ struct RadarrConfig: Equatable {
         let persistence = PersistenceService.shared
         persistence.radarrName = "Radarr"
         persistence.radarrURL = ""
+        persistence.radarrBackupURL = ""
         persistence.radarrHost = ""
         persistence.radarrPort = 7878
         persistence.radarrHttps = false

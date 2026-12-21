@@ -6,6 +6,8 @@ actor QBitApi {
 
     // MARK: - State
     var activeServer: ServerConfig?
+    /// 本次会话实际连通的端点（主/备用之一）；nil 时用主地址
+    var activeEndpoint: ServerConfig?
     var session: URLSession
     var mainSnapshot = SyncSnapshot()
     var peerSnapshots: [String: SyncSnapshot] = [:]
@@ -23,7 +25,8 @@ actor QBitApi {
                 username: UserDefaults.standard.string(forKey: "qbit_username") ?? "",
                 password: UserDefaults.standard.string(forKey: "qbit_password") ?? "",
                 https: UserDefaults.standard.bool(forKey: "qbit_https"),
-                path: UserDefaults.standard.string(forKey: "qbit_path") ?? ""
+                path: UserDefaults.standard.string(forKey: "qbit_path") ?? "",
+                backupURL: UserDefaults.standard.string(forKey: "qbit_backup_url") ?? ""
             )
             setActiveServer(config)
             removeLegacyKeys()
@@ -36,7 +39,8 @@ actor QBitApi {
             username: KeychainService.loadString(forKey: "qbit_username") ?? "",
             password: KeychainService.loadString(forKey: "qbit_password") ?? "",
             https: KeychainService.loadString(forKey: "qbit_https") == "true",
-            path: KeychainService.loadString(forKey: "qbit_path") ?? ""
+            path: KeychainService.loadString(forKey: "qbit_path") ?? "",
+            backupURL: KeychainService.loadString(forKey: "qbit_backup_url") ?? ""
         )
     }
 
@@ -47,6 +51,7 @@ actor QBitApi {
         peerSnapshots.removeAll()
         serverGeneration = UUID()
         activeServer = config
+        activeEndpoint = nil
         KeychainService.saveString(config.name, forKey: "qbit_name")
         KeychainService.saveString(config.host, forKey: "qbit_host")
         KeychainService.saveString(String(config.port), forKey: "qbit_port")
@@ -54,6 +59,7 @@ actor QBitApi {
         KeychainService.saveString(config.password, forKey: "qbit_password")
         KeychainService.saveString(config.https ? "true" : "false", forKey: "qbit_https")
         KeychainService.saveString(config.path, forKey: "qbit_path")
+        KeychainService.saveString(config.backupURL, forKey: "qbit_backup_url")
         removeLegacyKeys()
     }
 
@@ -95,11 +101,12 @@ actor QBitApi {
 
     func clearActiveServer() {
         activeServer = nil
+        activeEndpoint = nil
         serverGeneration = UUID()
         mainSnapshot = SyncSnapshot()
         peerSnapshots.removeAll()
         session.configuration.httpCookieStorage?.removeCookies(since: .distantPast)
-        for key in ["qbit_name", "qbit_host", "qbit_port", "qbit_username", "qbit_password", "qbit_https", "qbit_path"] {
+        for key in ["qbit_name", "qbit_host", "qbit_port", "qbit_username", "qbit_password", "qbit_https", "qbit_path", "qbit_backup_url"] {
             KeychainService.delete(key: key)
         }
         removeLegacyKeys()
@@ -112,7 +119,7 @@ actor QBitApi {
     }
 
     private func removeLegacyKeys() {
-        let keys = ["qbit_name", "qbit_host", "qbit_port", "qbit_username", "qbit_password", "qbit_https", "qbit_path"]
+        let keys = ["qbit_name", "qbit_host", "qbit_port", "qbit_username", "qbit_password", "qbit_https", "qbit_path", "qbit_backup_url"]
         for key in keys {
             UserDefaults.standard.removeObject(forKey: key)
         }
@@ -135,7 +142,8 @@ actor QBitApi {
             username: username,
             password: password,
             https: https,
-            path: KeychainService.loadString(forKey: "qbit_path") ?? UserDefaults.standard.string(forKey: "qbit_path") ?? ""
+            path: KeychainService.loadString(forKey: "qbit_path") ?? UserDefaults.standard.string(forKey: "qbit_path") ?? "",
+            backupURL: KeychainService.loadString(forKey: "qbit_backup_url") ?? UserDefaults.standard.string(forKey: "qbit_backup_url") ?? ""
         )
 
         setActiveServer(config)
@@ -148,8 +156,11 @@ actor QBitApi {
         ServerConfig(name: "", host: host, port: port, username: "", password: "", https: https, path: path).url
     }
 
+    /// 当前实际使用的端点（会话内记住连通的主/备用地址）
+    var effectiveServer: ServerConfig? { activeEndpoint ?? activeServer }
+
     func apiUrl(_ path: String) -> URL? {
-        guard let server = activeServer, !server.url.isEmpty else { return nil }
+        guard let server = effectiveServer, !server.url.isEmpty else { return nil }
         // server.url 已包含反向代理子路径，不能用 host/port 重新拼
         return URL(string: "\(server.url)\(path)")
     }
@@ -168,11 +179,26 @@ actor QBitApi {
     }
 
     func login(server: ServerConfig) async -> ConnectResult {
-        guard !server.url.isEmpty, let url = URL(string: "\(server.url)/api/v2/auth/login") else {
-            return ConnectResult(status: .unknown, message: "Invalid URL")
+        // 主地址网络不通时自动切备用地址；认证失败不切（账号共用，换地址也一样）。
+        // 本次会话已连通备用地址时优先试它，避免每次都等主地址超时。
+        var candidates = server.candidateEndpoints
+        if let activeEndpoint, candidates.count > 1,
+           let index = candidates.firstIndex(where: { $0.url == activeEndpoint.url }), index > 0 {
+            candidates.swapAt(0, index)
         }
-
-        return await attemptLogin(url: url, server: server, remainingAttempts: 2)
+        var lastResult = ConnectResult(status: .unknown, message: "Invalid URL")
+        for candidate in candidates {
+            guard !candidate.url.isEmpty,
+                  let url = URL(string: "\(candidate.url)/api/v2/auth/login") else { continue }
+            let result = await attemptLogin(url: url, server: candidate, remainingAttempts: 2)
+            if result.isSuccess {
+                if activeServer == server { activeEndpoint = candidate }
+                return result
+            }
+            lastResult = result
+            guard result.status == .network else { return result }
+        }
+        return lastResult
     }
 
     private func attemptLogin(url: URL, server: ServerConfig, remainingAttempts: Int) async -> ConnectResult {
@@ -264,6 +290,23 @@ actor QBitApi {
         if let http = response as? HTTPURLResponse, http.statusCode == 401 || http.statusCode == 403 {
             guard let server = activeServer else { throw ApiError.unauthorized }
             let result = await login(server: server)
+            // login 可能已切换端点，旧请求 URL 指向原端点时需按新端点重发
+            if result.isSuccess, let endpoint = effectiveServer, let oldURL = request.url,
+               !oldURL.absoluteString.hasPrefix(endpoint.url),
+               var components = URLComponents(url: oldURL, resolvingAgainstBaseURL: false),
+               let endpointComponents = URLComponents(string: endpoint.url) {
+                components.scheme = endpointComponents.scheme
+                components.host = endpointComponents.host
+                components.port = endpointComponents.port
+                var retry = request
+                retry.url = components.url
+                retry.setValue(endpoint.url, forHTTPHeaderField: "Origin")
+                retry.setValue("\(endpoint.url)/", forHTTPHeaderField: "Referer")
+                let (retryData, retryResponse) = try await session.data(for: retry)
+                guard generation == serverGeneration else { throw CancellationError() }
+                try checkAuth(response: retryResponse)
+                return retryData
+            }
             guard generation == serverGeneration else { throw CancellationError() }
             guard result.isSuccess else { throw ApiError.unauthorized }
             let (retryData, retryResponse) = try await session.data(for: request)
@@ -276,6 +319,17 @@ actor QBitApi {
     }
 
     func authedGetData(_ path: String) async throws -> Data {
+        do {
+            return try await performGet(path)
+        } catch {
+            // 内外网切换后主地址不通：切备用地址重新登录再重试一次
+            guard AddressFallback.shouldFallback(error: error, method: "GET"),
+                  await switchToAlternateEndpoint() else { throw error }
+            return try await performGet(path)
+        }
+    }
+
+    private func performGet(_ path: String) async throws -> Data {
         guard let url = apiUrl(path) else { throw ApiError.invalidURL }
 
         var req = URLRequest(url: url)
@@ -284,13 +338,29 @@ actor QBitApi {
         return try await sendAuthenticated(req)
     }
 
+    /// 切到另一个候选端点并登录；成功返回 true。无备用地址时返回 false。
+    private func switchToAlternateEndpoint() async -> Bool {
+        guard let server = activeServer else { return false }
+        let candidates = server.candidateEndpoints
+        guard candidates.count > 1 else { return false }
+        let currentURL = effectiveServer?.url
+        guard let alternate = candidates.first(where: { $0.url != currentURL }),
+              let url = URL(string: "\(alternate.url)/api/v2/auth/login") else { return false }
+        let result = await attemptLogin(url: url, server: alternate, remainingAttempts: 1)
+        guard result.isSuccess else { return false }
+        activeEndpoint = alternate
+        mainSnapshot = SyncSnapshot()
+        peerSnapshots.removeAll()
+        return true
+    }
+
     func authedPost(_ path: String, body: [String: String]) async throws -> Data {
         guard let url = apiUrl(path) else { throw ApiError.invalidURL }
 
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        if let server = activeServer {
+        if let server = effectiveServer {
             req.setValue(server.url, forHTTPHeaderField: "Origin")
             req.setValue("\(server.url)/", forHTTPHeaderField: "Referer")
         }
@@ -307,7 +377,7 @@ actor QBitApi {
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
-        if let server = activeServer {
+        if let server = effectiveServer {
             req.setValue(server.url, forHTTPHeaderField: "Origin")
             req.setValue("\(server.url)/", forHTTPHeaderField: "Referer")
         }

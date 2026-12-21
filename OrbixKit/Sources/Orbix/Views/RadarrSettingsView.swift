@@ -26,8 +26,19 @@ struct RadarrSettingsView: View {
         RadarrConfig.normalizedURL(config.url)
     }
 
+    private var normalizedBackupURL: String? {
+        config.backupURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? ""
+            : RadarrConfig.normalizedURL(config.backupURL)
+    }
+
+    private var usesInsecureHTTP: Bool {
+        AddressFallback.isInsecureHTTP(normalizedURL)
+            || AddressFallback.isInsecureHTTP(normalizedBackupURL)
+    }
+
     private var canConnect: Bool {
-        !isConnecting && normalizedURL != nil
+        !isConnecting && normalizedURL != nil && normalizedBackupURL != nil
             && !config.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
@@ -51,9 +62,36 @@ struct RadarrSettingsView: View {
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                     }
+                    divider
+                    labeledRow(String(localized: "备用地址", comment: "Backup address")) {
+                        TextField(String(localized: "可选，如外网域名", comment: "Optional backup address"),
+                                  text: $config.backupURL)
+                            .multilineTextAlignment(.trailing)
+                            .keyboardType(.URL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                    }
                 }
-                footer(String(localized: "直接粘贴完整地址即可，支持反向代理路径，如 https://example.com/radarr；只填 IP 时自动补 http 和 7878 端口。",
+                footer(String(localized: "直接粘贴完整地址即可，支持反向代理路径，如 https://example.com/radarr；只填 IP 时自动补 http 和 7878 端口。填了备用地址后，主地址连不上时会自动切换（内网/外网各填一个）。",
                               comment: "Radarr URL hint"))
+                if usesInsecureHTTP {
+                    Label(String(localized: "当前使用 HTTP 明文连接，API Key 会以明文传输；仅建议在可信的局域网内使用，外网请用 HTTPS。",
+                                 comment: "Insecure HTTP warning"),
+                          systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                        .padding(.top, 7)
+                        .padding(.leading, 4)
+                }
+                if normalizedBackupURL == nil {
+                    Label(String(localized: "备用地址格式不正确，请粘贴完整 URL 或留空。",
+                                 comment: "Invalid backup address"),
+                          systemImage: "xmark.circle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .padding(.top, 7)
+                        .padding(.leading, 4)
+                }
 
                 sectionHeader(String(localized: "认证", comment: "Authentication"))
                 card {
@@ -330,9 +368,10 @@ struct RadarrSettingsView: View {
     }
 
     private func saveAndConnect() {
-        guard let normalizedURL else { return }
+        guard let normalizedURL, let normalizedBackupURL else { return }
         var draft = config
         draft.url = normalizedURL
+        draft.backupURL = normalizedBackupURL
         draft.apiKey = draft.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         if draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             draft.name = "Radarr"
