@@ -84,6 +84,17 @@ struct VideoPlayerSettingsView: View {
             StateObject(wrappedValue: ServerUserAdminViewModel(user: Container.shared.currentUserSession()?.userData ?? UserDto()))
     }
 
+    /// Stored three-letter code for Chinese. The server preference cannot
+    /// distinguish script variants, so Simplified Chinese is represented by
+    /// "chi" and the picker highlights the 简体中文 variant for it.
+    private var defaultLanguagePreference: String? {
+        let preferred = Locale.preferredLanguages.first ?? ""
+        let isSimplifiedChinese = preferred.hasPrefix("zh-Hans")
+            || preferred.hasPrefix("zh-CN")
+            || preferred.hasPrefix("zh-SG")
+        return isSimplifiedChinese ? "chi" : nil
+    }
+
     private func updateConfiguration(_ modify: (inout UserConfiguration) -> Void) {
         guard viewModel.user.id != nil, var configuration = viewModel.user.configuration else { return }
 
@@ -321,7 +332,7 @@ struct VideoPlayerSettingsView: View {
     private var audioSettings: some View {
         Section(L10n.audio) {
             CulturePicker(L10n.preferredLanguage, threeLetterISOLanguageName: Binding(
-                get: { viewModel.user.configuration?.audioLanguagePreference },
+                get: { viewModel.user.configuration?.audioLanguagePreference ?? defaultLanguagePreference },
                 set: { newValue in
                     updateConfiguration { $0.audioLanguagePreference = newValue }
                 }
@@ -359,7 +370,7 @@ struct VideoPlayerSettingsView: View {
     private var subtitleSettings: some View {
         Section(L10n.subtitles) {
             CulturePicker(L10n.preferredLanguage, threeLetterISOLanguageName: Binding(
-                get: { viewModel.user.configuration?.subtitleLanguagePreference },
+                get: { viewModel.user.configuration?.subtitleLanguagePreference ?? defaultLanguagePreference },
                 set: { newValue in
                     updateConfiguration { $0.subtitleLanguagePreference = newValue }
                 }

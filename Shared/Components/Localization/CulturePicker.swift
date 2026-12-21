@@ -36,33 +36,62 @@ struct CulturePicker: View {
         self._viewModel = .init(initialValue: .init(library: .init()))
     }
 
-    private var currentCulture: CultureDto? {
-        if isUsingTwoLetterISO {
-            viewModel.elements.first(property: \.twoLetterISOLanguageName, equalTo: selection.wrappedValue)
-        } else {
-            viewModel.elements.first(property: \.threeLetterISOLanguageName, equalTo: selection.wrappedValue)
+    /// Cultures with true duplicates removed: variants that share both the
+    /// stored ISO code and the localized label are indistinguishable in the
+    /// picker, so only the first is shown. Variants with distinct labels
+    /// (简体中文 vs 繁体中文) are kept.
+    private var cultures: [CultureDto] {
+        var seen = Set<String>()
+        return viewModel.elements.filter { culture in
+            let code = isUsingTwoLetterISO
+                ? culture.twoLetterISOLanguageName
+                : culture.threeLetterISOLanguageName
+            let key = "\(code ?? "")|\(culture.localizedDisplayName)"
+            return seen.insert(key).inserted
         }
+    }
+
+    /// Resolves a stored ISO code back to a culture. Several variants share
+    /// one code (all Chinese variants store as "chi"); prefer the Simplified
+    /// Chinese variant so the picker highlights 简体中文 instead of whichever
+    /// variant the server happened to list first.
+    private func culture(forStoredCode code: String?) -> CultureDto? {
+        guard let code else { return nil }
+
+        let matches = cultures.filter {
+            (isUsingTwoLetterISO ? $0.twoLetterISOLanguageName : $0.threeLetterISOLanguageName) == code
+        }
+
+        if code == "zh" || code == "chi" || code == "zho" {
+            if let simplified = matches.first(where: { $0.name?.localizedCaseInsensitiveContains("hans") == true }) {
+                return simplified
+            }
+            if let mainland = matches.first(where: { $0.name?.hasSuffix("-CN") == true }) {
+                return mainland
+            }
+        }
+
+        return matches.first
+    }
+
+    private var currentCulture: CultureDto? {
+        culture(forStoredCode: selection.wrappedValue)
     }
 
     @ContentBuilder
     private var picker: some View {
-        let _selection = {
-            if isUsingTwoLetterISO {
-                selection.map(
-                    getter: { iso in viewModel.elements.first(property: \.twoLetterISOLanguageName, equalTo: iso) },
-                    setter: { $0?.twoLetterISOLanguageName }
-                )
-            } else {
-                selection.map(
-                    getter: { iso in viewModel.elements.first(property: \.threeLetterISOLanguageName, equalTo: iso) },
-                    setter: { $0?.threeLetterISOLanguageName }
-                )
+        let _selection = selection.map(
+            getter: { iso in culture(forStoredCode: iso) },
+            setter: { culture in
+                isUsingTwoLetterISO
+                    ? culture?.twoLetterISOLanguageName
+                    : culture?.threeLetterISOLanguageName
             }
-        }()
+        )
 
         Picker(
             title,
-            sources: viewModel.elements,
+            sources: cultures,
             selection: _selection
         )
     }
