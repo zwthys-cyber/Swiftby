@@ -72,7 +72,7 @@ private struct GestureViewRepresentable: PlatformViewRepresentable {
 
         lazy var panGesture: DirectionalPanGestureRecognizer! = {
             let recognizer = DirectionalPanGestureRecognizer(
-                direction: .allButDown,
+                direction: .all,
                 target: self,
                 action: #selector(handlePan)
             )

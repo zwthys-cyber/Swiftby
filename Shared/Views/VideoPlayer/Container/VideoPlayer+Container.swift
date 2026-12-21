@@ -262,23 +262,7 @@ extension VideoPlayer {
             let playbackControls: AnyView
 
             private var panGestureDirection: Direction {
-                if viewState.canPanZoom {
-                    .all
-                } else {
-                    if viewState.isPresentingSupplement {
-                        .vertical
-                    } else {
-                        if viewState.isPresentingControls {
-                            if viewState.supplements.isEmpty {
-                                []
-                            } else {
-                                Direction.up
-                            }
-                        } else {
-                            .allButDown
-                        }
-                    }
-                }
+                viewState.isPresentingSupplement ? .vertical : .all
             }
 
             @ContentBuilder
@@ -352,6 +336,7 @@ extension VideoPlayer {
                             }
                         )
                     )
+                .overlay { PlayerLevelOverlay(feedback: viewState.levelFeedback) }
                 #endif
             }
         }
@@ -856,6 +841,12 @@ extension VideoPlayer {
 
             setupOnLoadViews()
             setupOnLoadConstraints()
+            #if os(iOS)
+            let volumeControl = viewState.levelFeedback.volume
+            volumeControl.isUserInteractionEnabled = false
+            volumeControl.accessibilityElementsHidden = true
+            view.addSubview(volumeControl)
+            #endif
 
             #if os(tvOS)
             let gesture = UITapGestureRecognizer(target: self, action: #selector(handleMenuEnded))
@@ -991,6 +982,8 @@ extension VideoPlayer {
                 viewState.cancelScrub()
                 viewState.resetZoom()
                 viewState.panHandlingAction = nil
+                viewState.panRoute = nil
+                viewState.levelFeedback.reset()
                 viewState.setInteraction(.pan, active: false)
             }
             #endif

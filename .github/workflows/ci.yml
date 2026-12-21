@@ -22,6 +22,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Test player gesture routing
+        run: |
+          xcrun --sdk macosx swiftc Swiftfin/Views/VideoPlayer/Gestures/PlayerPanPolicy.swift \
+            Tools/PlayerGestures/main.swift -o "$RUNNER_TEMP/player-gestures"
+          "$RUNNER_TEMP/player-gestures"
       - name: Build Orbix tests
         working-directory: OrbixKit
         timeout-minutes: 10

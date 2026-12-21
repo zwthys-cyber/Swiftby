@@ -322,7 +322,12 @@ extension VideoPlayer {
         }
 
         var presentationControllerShouldDismiss: Bool {
-            presentation == .controls && !isScrubbing && interactions.isEmpty
+            #if os(iOS)
+            // A full-screen interactive dismissal can intercept a downward level drag.
+            guard Defaults[.VideoPlayer.Gesture.verticalPanLeftAction] == .none,
+                  Defaults[.VideoPlayer.Gesture.verticalPanRightAction] == .none else { return false }
+            #endif
+            return presentation == .controls && !isScrubbing && interactions.isEmpty
         }
 
         /// Layout and interaction affect visibility, without writing another state.
@@ -414,6 +419,8 @@ extension VideoPlayer {
 
         #if os(iOS)
         var panHandlingAction: any _PanHandlingAction?
+        @ObservationIgnored var panRoute: PlayerPanPolicy.Route?
+        let levelFeedback = PlayerLevelFeedback()
         var didSwipe: Bool = false
         var lastTapLocation: CGPoint?
 
@@ -602,6 +609,9 @@ extension VideoPlayer {
             #if os(iOS)
             cancelTapGesture()
             panHandlingAction = nil
+            panRoute = nil
+            levelFeedback.reset()
+            setInteraction(.pan, active: false)
             #endif
 
             // Keep the user's persisted aspect mode across item changes;
@@ -635,6 +645,9 @@ extension VideoPlayer {
             #if os(iOS)
             cancelTapGesture()
             panHandlingAction = nil
+            panRoute = nil
+            levelFeedback.reset()
+            setInteraction(.pan, active: false)
             #endif
 
             mediaSession = nil

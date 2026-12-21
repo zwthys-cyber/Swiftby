@@ -257,11 +257,11 @@ extension Defaults.Keys {
         }
 
         static var jumpBackwardInterval: Key<MediaJumpInterval> {
-            UserKey("jumpBackwardLength", default: .fifteen)
+            UserKey("jumpBackwardLength", default: .ten)
         }
 
         static var jumpForwardInterval: Key<MediaJumpInterval> {
-            UserKey("jumpForwardLength", default: .fifteen)
+            UserKey("jumpForwardLength", default: .ten)
         }
 
         static var mediaSegments: Key<MediaSegmentConfiguration> {
@@ -306,11 +306,13 @@ extension Defaults.Keys {
         enum Gesture {
 
             static var horizontalPanAction: Key<PanGestureAction> {
-                UserKey("videoPlayerHorizontalPanGesture", default: .none)
+                // A saved swipe preset must not be paired with a new pan default.
+                let hasSwipe = Defaults[.VideoPlayer.Gesture.horizontalSwipeAction] != .none
+                return UserKey("videoPlayerHorizontalPanGesture", default: hasSwipe ? .none : .scrub)
             }
 
             static var horizontalSwipeAction: Key<SwipeGestureAction> {
-                UserKey("videoPlayerhorizontalSwipeAction", default: .jump)
+                UserKey("videoPlayerhorizontalSwipeAction", default: .none)
             }
 
             static var longPressAction: Key<LongPressGestureAction> {

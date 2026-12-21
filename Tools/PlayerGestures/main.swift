@@ -1,0 +1,30 @@
+import Foundation
+
+typealias Policy = PlayerPanPolicy
+func route(_ x: CGFloat, _ dx: CGFloat, _ dy: CGFloat, controls: Bool = false, zoom: Bool = false) -> Policy.Route? {
+    Policy.route(origin: CGPoint(x: x, y: 180), size: CGSize(width: 800, height: 360),
+                 delta: CGPoint(x: dx, y: dy), zoomed: zoom, controls: controls, hasPanel: true)
+}
+
+for visible in [false, true] {
+    for dy: CGFloat in [-15, 15] {
+        precondition(route(140, 3, dy, controls: visible) == .left)
+        precondition(route(660, -3, dy, controls: visible) == .right)
+    }
+}
+precondition(route(140, 3, 4) == nil)
+precondition(route(140, 9, 10) == nil)
+precondition(route(140, 16, 19) == .left)
+precondition(route(140, -20, 4) == .horizontal)
+precondition(route(3, 1, 14) == .ignored)
+precondition(route(400, 1, -20, controls: true) == .panel)
+precondition(route(400, 1, 20, zoom: true) == .zoom)
+precondition(route(650, 1, 20, zoom: true) == .right)
+precondition(route(100, 1, -20, zoom: true) == .left)
+precondition(Policy.level(start: 0, travel: 220, extent: 400) > 0.999)
+precondition(Policy.level(start: 0.5, travel: -500, extent: 400) == 0)
+precondition(Policy.level(start: 0.5, travel: 500, extent: 400) == 1)
+precondition(Policy.tapZone(x: 100, width: 800) == .left)
+precondition(Policy.tapZone(x: 400, width: 800) == .center)
+precondition(Policy.tapZone(x: 700, width: 800) == .right)
+print("Player gesture routing and level checks passed")

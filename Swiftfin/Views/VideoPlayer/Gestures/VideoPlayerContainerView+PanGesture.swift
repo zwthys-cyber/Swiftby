@@ -20,84 +20,82 @@ extension VideoPlayer.UIContainerViewController {
         unitPoint: UnitPoint,
         state: UIGestureRecognizer.State
     ) {
-        guard checkGestureLock() else { return }
-
+        let finished = state == .ended || state == .cancelled || state == .failed
+        defer {
+            if finished {
+                viewState.levelFeedback.finish()
+                viewState.panHandlingAction = nil
+                viewState.panRoute = nil
+                viewState.didSwipe = false
+                viewState.setInteraction(.pan, active: false)
+            }
+        }
         if state == .began {
+            guard checkGestureLock() else { return }
             viewState.cancelTapGesture()
             viewState.setInteraction(.pan, active: true)
+            viewState.panHandlingAction = nil
+            viewState.panRoute = viewState.isPresentingSupplement ? .panel : nil
+            viewState.didSwipe = false
         }
+        guard !viewState.isGestureLocked else { return }
 
-        if state == .ended || state == .cancelled || state == .failed {
-            viewState.setInteraction(.pan, active: false)
-        }
-
-        if viewState.isPresentingSupplement {
-            handleSupplementPanAction(
-                translation: translation,
-                velocity: velocity.y,
-                state: state
-            )
-
-            return
-        }
-
-        if viewState.canPanZoom || viewState.zoom.isPanning {
-            handleZoomPan(translation: translation, state: state)
-            return
-        }
-
-        let direction: Direction = {
-            // Prioritize horizontal detection just a bit more
-            if velocity.y.magnitude < velocity.x.magnitude + 20 {
-                return velocity.x > 0 ? .right : .left
-            }
-
-            return velocity.y > 0 ? .down : .up
-        }()
-
-        let handlingState: _PanHandlingState = .init(
-            translation: translation,
-            velocity: velocity,
-            location: location,
-            unitPoint: unitPoint,
-            gestureState: state
+        let origin = CGPoint(x: location.x - translation.x, y: location.y - translation.y)
+        let size = CGSize(
+            width: unitPoint.x > 0 ? location.x / unitPoint.x : view.bounds.width,
+            height: unitPoint.y > 0 ? location.y / unitPoint.y : view.bounds.height
         )
-
-        if Defaults[.VideoPlayer.Gesture.horizontalSwipeAction] != .none, direction.isHorizontal {
-            if !viewState.didSwipe,
-               max(velocity.x.magnitude, velocity.y.magnitude) >= 1200,
-               max(translation.x.magnitude, translation.y.magnitude) >= 80 {
-                handleSwipeAction(direction: direction)
-                viewState.didSwipe = true
-            }
-
-            if state == .ended {
-                viewState.didSwipe = false
-            }
-
-            return
-        }
-
-        if state == .began {
-            let newAction = makePanHandlingAction(
-                direction: direction,
-                location: location,
-                unitPoint: unitPoint
+        let starting = viewState.panRoute == nil || state == .began
+        if viewState.panRoute == nil {
+            guard !finished else { return }
+            viewState.panRoute = PlayerPanPolicy.route(
+                origin: origin, size: size, delta: translation, zoomed: viewState.canPanZoom,
+                controls: viewState.isPresentingControls, hasPanel: !viewState.supplements.isEmpty
             )
-
-            viewState.panHandlingAction = newAction
+        }
+        guard let route = viewState.panRoute else { return }
+        let phase: UIGestureRecognizer.State = starting ? .began : state
+        switch route {
+        case .ignored: return
+        case .panel:
+            handleSupplementPanAction(translation: translation, velocity: velocity.y, state: phase)
+            return
+        case .zoom:
+            handleZoomPan(translation: translation, state: phase)
+            return
+        case .horizontal:
+            if Defaults[.VideoPlayer.Gesture.horizontalSwipeAction] != .none {
+                if !viewState.didSwipe, state != .cancelled, state != .failed,
+                   abs(velocity.x) >= 1200, abs(translation.x) >= 80 {
+                    handleSwipeAction(direction: translation.x > 0 ? .right : .left)
+                    viewState.didSwipe = true
+                }
+                return
+            }
+        case .left, .right: break
         }
 
+        if starting {
+            let action: PanGestureAction
+            switch route {
+            case .horizontal: action = Defaults[.VideoPlayer.Gesture.horizontalPanAction]
+            case .left: action = Defaults[.VideoPlayer.Gesture.verticalPanLeftAction]
+            case .right: action = Defaults[.VideoPlayer.Gesture.verticalPanRightAction]
+            default: return
+            }
+            let direction: Direction = route == .horizontal
+                ? (translation.x > 0 ? .right : .left)
+                : (translation.y > 0 ? .down : .up)
+            viewState.panHandlingAction = makePanHandlingAction(
+                action: action, direction: direction, location: origin
+            )
+        }
         if let currentAction = viewState.panHandlingAction {
             unpackAndHandlePan(
-                handlingState: handlingState,
+                handlingState: .init(translation: translation, velocity: velocity, location: location,
+                                     unitPoint: unitPoint, gestureState: phase),
                 action: currentAction
             )
-        }
-
-        guard state != .ended, state != .cancelled, state != .failed else {
-            viewState.panHandlingAction = nil
-            return
         }
     }
 
@@ -136,29 +134,11 @@ extension VideoPlayer.UIContainerViewController {
     }
 
     private func makePanHandlingAction(
+        action: PanGestureAction,
         direction: Direction,
-        location: CGPoint,
-        unitPoint: UnitPoint
+        location: CGPoint
     ) -> any _PanHandlingAction {
-        let newAction: any _PanHandlingAction = {
-            if viewState.isPresentingControls {
-                Self.SupplementPanHandlingAction
-            } else if direction.isVertical {
-                if unitPoint.x < 0.5 {
-                    panActionForGestureAction(
-                        for: Defaults[.VideoPlayer.Gesture.verticalPanLeftAction]
-                    )
-                } else {
-                    panActionForGestureAction(
-                        for: Defaults[.VideoPlayer.Gesture.verticalPanRightAction]
-                    )
-                }
-            } else {
-                panActionForGestureAction(
-                    for: Defaults[.VideoPlayer.Gesture.horizontalPanAction]
-                )
-            }
-        }()
+        let newAction = panActionForGestureAction(for: action)
 
         func unpackAndSetStartState<Handler: _PanHandlingAction>(
             action: Handler
@@ -184,13 +164,13 @@ extension VideoPlayer.UIContainerViewController {
         case (.none, _), (.scrub, true), (.slowScrub, true):
             return Self.SupplementPanHandlingAction
         case (.brightness, _):
-            return Self.BrightnessPanHandlingAction
+            return Self.levelAction(volume: false)
         case (.scrub, false):
             return Self.ScrubPanHandlingAction()
         case (.slowScrub, false):
             return Self.ScrubPanHandlingAction(damping: 0.1)
         case (.volume, _):
-            return Self.VolumePanHandlingAction
+            return Self.levelAction(volume: true)
         }
     }
 
@@ -234,35 +214,37 @@ extension VideoPlayer.UIContainerViewController {
 
     // MARK: - Brightness
 
-    private static var BrightnessPanHandlingAction: PanHandlingAction<CGFloat> {
+    private static func levelAction(volume: Bool) -> PanHandlingAction<CGFloat> {
         PanHandlingAction<CGFloat>(
             startValue: { state in
-                state.containerView?.view.window?.windowScene?.screen.brightness ?? 0.5
+                if volume { return CGFloat(AVAudioSession.sharedInstance().outputVolume) }
+                return state.containerView?.view.window?.windowScene?.screen.brightness ?? 0.5
             }
-        ) { startState, handlingState, viewState in
-            guard handlingState.gestureState != .ended else { return }
-
-            let translation: CGFloat = {
-                if startState.direction.isHorizontal {
-                    handlingState.translation.x
-                } else {
-                    -handlingState.translation.y
+        ) { start, pan, state in
+            guard pan.gestureState == .began || pan.gestureState == .changed,
+                  let view = state.containerView?.view else { return }
+            let horizontal = start.direction.isHorizontal
+            let extent = horizontal ? view.bounds.width : view.bounds.height
+            let target = PlayerPanPolicy.level(
+                start: start.value,
+                travel: horizontal ? pan.translation.x : -pan.translation.y,
+                extent: extent
+            )
+            let feedback = state.levelFeedback
+            let onLeft = horizontal ? !volume : state.panRoute == .left
+            if volume {
+                guard let slider = feedback.volume.subviews.compactMap({ $0 as? UISlider }).first,
+                      slider.isEnabled else {
+                    feedback.show(CGFloat(AVAudioSession.sharedInstance().outputVolume),
+                                  symbol: "speaker.slash", left: onLeft)
+                    return
                 }
-            }()
-
-            let newBrightness = clamp(
-                startState.value + CGFloat(translation / 300),
-                min: 0,
-                max: 1
-            )
-
-            viewState.toastProxy.present(
-                Text(newBrightness, format: .percent.precision(.fractionLength(0))),
-                systemName: "sun.max.fill"
-            )
-
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
-                viewState.containerView?.view.window?.windowScene?.screen.brightness = newBrightness
+                slider.setValue(Float(target), animated: false)
+                slider.sendActions(for: .valueChanged)
+                feedback.show(target, symbol: target == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill", left: onLeft)
+            } else if let screen = view.window?.windowScene?.screen {
+                screen.brightness = target
+                feedback.show(target, symbol: "sun.max.fill", left: onLeft)
             }
         }
     }
@@ -311,8 +293,10 @@ extension VideoPlayer.UIContainerViewController {
 
             guard totalSize.isFinite, totalSize > 0 else { return }
 
+            // Keep long movies controllable. The timeline remains available for large jumps.
+            let span = min(runtime.seconds, 120)
             let newSeconds = clamp(
-                startState.value.seconds + (translation / totalSize) * runtime.seconds * damping,
+                startState.value.seconds + (translation / totalSize) * span * damping,
                 min: 0,
                 max: runtime.seconds
             )
@@ -334,40 +318,6 @@ extension VideoPlayer.UIContainerViewController {
                 velocity: handlingState.velocity.y,
                 state: handlingState.gestureState
             )
-        }
-    }
-
-    // MARK: - Volume
-
-    private static var VolumePanHandlingAction: PanHandlingAction<Float> {
-        // Retain one system volume view for the gesture instead of rebuilding it on every move.
-        let volumeView = MPVolumeView()
-
-        return PanHandlingAction<Float>(
-            startValue: AVAudioSession.sharedInstance().outputVolume
-        ) { startState, handlingState, _ in
-            guard handlingState.gestureState != .ended,
-                  let slider = volumeView
-                    .subviews
-                    .first(where: { $0 is UISlider }) as? UISlider else { return }
-
-            let translation: CGFloat = {
-                if startState.direction.isHorizontal {
-                    handlingState.translation.x
-                } else {
-                    -handlingState.translation.y
-                }
-            }()
-
-            let newVolume = clamp(
-                startState.value + Float(translation / 300),
-                min: 0,
-                max: 1
-            )
-
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
-                slider.value = newVolume
-            }
         }
     }
 }

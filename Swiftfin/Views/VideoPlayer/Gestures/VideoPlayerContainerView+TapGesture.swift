@@ -55,7 +55,7 @@ extension VideoPlayer.UIContainerViewController {
         unitPoint: UnitPoint
     ) {
         let action = Defaults[.VideoPlayer.Gesture.multiTapGesture]
-        let canMultiTap = action != .none && viewState.mediaSession?.canSeek == true
+        let canMultiTap = action != .none && !viewState.isPresentingSupplement
 
         guard canMultiTap else {
             viewState.cancelTapGesture()
@@ -65,67 +65,29 @@ extension VideoPlayer.UIContainerViewController {
 
         let jumpProgressObserver = viewState.jumpProgressObserver
         let width = unitPoint.x > 0 ? location.x / unitPoint.x : view.bounds.width
-        var isMultiTap = false
-
-        switch action {
-        case .none:
-            ()
-        case .jump:
-            if canMultiTap, let lastTapLocation = viewState.lastTapLocation {
-                let (isSameSide, isLeftSide) = pointsAreSameSide(
-                    lastTapLocation,
-                    location,
-                    width: width,
-                    midPadding: viewState.isCompact ? 20 : 50
-                )
-
-                if isSameSide {
-                    guard viewState.mediaSession?.canSeek == true else { return }
-
-                    isMultiTap = true
-                    viewState.hideControls()
-
-                    if isLeftSide {
-                        let interval = Defaults[.VideoPlayer.jumpBackwardInterval]
-                        viewState.mediaSession?.seek(by: .zero - (interval.rawValue))
-
-                        viewState.toastProxy.present(
-                            Text(
-                                interval.rawValue * (jumpProgressObserver.jumps),
-                                format: .minuteSecondsNarrow
-                            ),
-                            systemName: "gobackward"
-                        )
-                    } else {
-                        let interval = Defaults[.VideoPlayer.jumpForwardInterval]
-                        viewState.mediaSession?.seek(by: interval.rawValue)
-
-                        viewState.toastProxy.present(
-                            Text(
-                                interval.rawValue * (jumpProgressObserver.jumps),
-                                format: .minuteSecondsNarrow
-                            ),
-                            systemName: "goforward"
-                        )
-                    }
-                }
+        let zone = PlayerPanPolicy.tapZone(x: location.x, width: width)
+        let lastZone = viewState.lastTapLocation.map { PlayerPanPolicy.tapZone(x: $0.x, width: width) }
+        if lastZone == zone, zone == .center || viewState.mediaSession?.canSeek == true {
+            if zone == .center {
+                viewState.cancelTapGesture()
+                viewState.mediaSession?.togglePlayPause()
+                return
             }
-        }
-
-        // Respond to the first tap immediately and keep controls hidden during subsequent seek taps.
-        if !isMultiTap {
+            viewState.hideControls()
+            let backward = zone == .left
+            let interval = backward ? Defaults[.VideoPlayer.jumpBackwardInterval] : Defaults[.VideoPlayer.jumpForwardInterval]
+            viewState.mediaSession?.seek(by: backward ? .zero - interval.rawValue : interval.rawValue)
+            viewState.toastProxy.present(
+                Text(interval.rawValue * jumpProgressObserver.jumps, format: .minuteSecondsNarrow),
+                systemName: backward ? "gobackward" : "goforward"
+            )
+        } else {
+            viewState.cancelTapGesture()
             performSingleTapGesture()
         }
 
-        let side = side(
-            of: location,
-            width: width,
-            midPadding: viewState.isCompact ? 20 : 50
-        )
-
         viewState.lastTapLocation = location
-
-        if side {
+        if zone == .left {
             jumpProgressObserver.jumpBackward(interval: 0.35)
         } else {
             jumpProgressObserver.jumpForward(interval: 0.35)
@@ -142,29 +104,6 @@ extension VideoPlayer.UIContainerViewController {
         } else {
             viewState.toggleControls()
         }
-    }
-
-    private func side(
-        of point: CGPoint,
-        width: CGFloat,
-        midPadding: CGFloat = 50
-    ) -> Bool {
-        let midX = width / 2
-        let leftSide = midX - midPadding
-
-        return point.x < leftSide
-    }
-
-    private func pointsAreSameSide(
-        _ p1: CGPoint,
-        _ p2: CGPoint,
-        width: CGFloat,
-        midPadding: CGFloat = 50
-    ) -> (isSameSide: Bool, isLeftSide: Bool) {
-        let p1Side = side(of: p1, width: width, midPadding: midPadding)
-        let p2Side = side(of: p2, width: width, midPadding: midPadding)
-
-        return (p1Side == p2Side, p1Side)
     }
 
     private func handleDoubleTouchGesture(
