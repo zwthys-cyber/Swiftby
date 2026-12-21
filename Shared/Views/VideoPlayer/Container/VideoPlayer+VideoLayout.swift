@@ -12,26 +12,28 @@ extension VideoPlayer {
 
     struct VideoLayout {
 
-        private let aspectRatio: CGFloat?
-        private let behavior: ViewState.AspectFillBehavior
+        private let videoSize: CGSize
+        private let mode: ViewState.AspectMode
+        /// 基础渲染尺寸（宽高比 = 视频本身）；拉伸/固定比例靠非等比缩放实现，
+        /// 避免播放器表面内部再 letterbox 把拉伸抵消掉。
         let renderSize: CGSize
-        let renderScale: CGFloat
+        let renderScale: CGSize
         let renderOffset: CGSize
         private let zoomFrame: CGRect?
 
         init(
             videoSize: CGSize,
             viewportSize: CGSize,
-            behavior: ViewState.AspectFillBehavior,
+            mode: ViewState.AspectMode,
             zoom: VideoZoom = VideoZoom()
         ) {
-            self.aspectRatio = videoSize.aspectRatio
+            self.videoSize = videoSize
 
             if let geometry = zoom.geometry, let transform = zoom.transform {
                 let frame = geometry.frame(at: transform.scale, offset: transform.offset)
-                self.behavior = .fit
+                self.mode = .fit
                 self.renderSize = geometry.fitFrame.size
-                self.renderScale = transform.scale
+                self.renderScale = CGSize(width: transform.scale, height: transform.scale)
 
                 self.renderOffset = CGSize(
                     width: frame.midX - geometry.viewportSize.width / 2,
@@ -40,8 +42,8 @@ extension VideoPlayer {
 
                 self.zoomFrame = frame
             } else {
-                let geometry = Self.renderGeometry(aspectRatio: aspectRatio, viewportSize: viewportSize, behavior: behavior)
-                self.behavior = behavior
+                let geometry = Self.renderGeometry(videoSize: videoSize, viewportSize: viewportSize, mode: mode)
+                self.mode = mode
                 self.renderSize = geometry.size
                 self.renderScale = geometry.scale
                 self.renderOffset = .zero
@@ -49,24 +51,54 @@ extension VideoPlayer {
             }
         }
 
-        private static func renderGeometry(
-            aspectRatio: CGFloat?,
+        /// 某模式下画面最终显示尺寸（居中于视口）
+        private static func targetSize(
+            videoSize: CGSize,
             viewportSize: CGSize,
-            behavior: ViewState.AspectFillBehavior
-        ) -> (size: CGSize, scale: CGFloat) {
-            if let aspectRatio, viewportSize.aspectRatio != nil {
-                let height = viewportSize.width / aspectRatio
-                let heightScale = viewportSize.height / height
+            mode: ViewState.AspectMode
+        ) -> CGSize {
+            guard viewportSize.width > 0, viewportSize.height > 0 else { return viewportSize }
 
-                if height.isFinite, height > 0, heightScale.isFinite {
-                    return (
-                        CGSize(width: viewportSize.width, height: height),
-                        behavior == .fill ? max(1, heightScale) : min(1, heightScale)
-                    )
-                }
+            switch mode {
+            case .stretch:
+                return viewportSize
+            case .original:
+                // 1pt = 1 像素的原始尺寸；比屏幕大时居中裁切，可捏合缩放查看
+                return videoSize.width > 0 && videoSize.height > 0 ? videoSize : viewportSize
+            case .ratio16x9, .ratio4x3:
+                guard let ratio = mode.forcedAspectRatio else { return viewportSize }
+                let width = min(viewportSize.width, viewportSize.height * ratio)
+                return CGSize(width: width, height: width / ratio)
+            case .fit, .fill:
+                guard let aspectRatio = videoSize.aspectRatio else { return viewportSize }
+                let height = viewportSize.width / aspectRatio
+                guard height.isFinite, height > 0 else { return viewportSize }
+                let heightScale = viewportSize.height / height
+                let scale = mode == .fill ? max(1, heightScale) : min(1, heightScale)
+                return CGSize(width: viewportSize.width * scale, height: height * scale)
+            }
+        }
+
+        private static func renderGeometry(
+            videoSize: CGSize,
+            viewportSize: CGSize,
+            mode: ViewState.AspectMode
+        ) -> (size: CGSize, scale: CGSize) {
+            guard let aspectRatio = videoSize.aspectRatio, viewportSize.aspectRatio != nil else {
+                return (viewportSize, CGSize(width: 1, height: 1))
             }
 
-            return (viewportSize, 1)
+            let baseHeight = viewportSize.width / aspectRatio
+            guard baseHeight.isFinite, baseHeight > 0 else {
+                return (viewportSize, CGSize(width: 1, height: 1))
+            }
+
+            let base = CGSize(width: viewportSize.width, height: baseHeight)
+            let target = targetSize(videoSize: videoSize, viewportSize: viewportSize, mode: mode)
+            return (
+                base,
+                CGSize(width: target.width / base.width, height: target.height / base.height)
+            )
         }
 
         func videoFrame(in bounds: CGRect) -> CGRect {
@@ -74,8 +106,7 @@ extension VideoPlayer {
                 return zoomFrame.offsetBy(dx: bounds.minX, dy: bounds.minY)
             }
 
-            let geometry = Self.renderGeometry(aspectRatio: aspectRatio, viewportSize: bounds.size, behavior: behavior)
-            let size = CGSize(width: geometry.size.width * geometry.scale, height: geometry.size.height * geometry.scale)
+            let size = Self.targetSize(videoSize: videoSize, viewportSize: bounds.size, mode: mode)
             guard size.width.isFinite, size.height.isFinite else { return bounds }
 
             return CGRect(
@@ -89,9 +120,9 @@ extension VideoPlayer {
         #if os(iOS)
         static func padding(
             notch: NotchMeasurement?,
-            behavior: ViewState.AspectFillBehavior
+            mode: ViewState.AspectMode
         ) -> EdgeInsets {
-            guard behavior == .fit, let notch, notch.cutout != nil else { return .init() }
+            guard mode == .fit, let notch, notch.cutout != nil else { return .init() }
 
             let insets = notch.insets
             let horizontalInset = max(insets.leading, insets.trailing)
@@ -122,7 +153,7 @@ extension VideoPlayer {
                 content(VideoLayout(
                     videoSize: videoSize(),
                     viewportSize: viewport.size,
-                    behavior: viewState.aspectFillBehavior,
+                    mode: viewState.aspectMode,
                     zoom: viewState.zoom
                 ))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -140,7 +171,7 @@ extension VideoPlayer {
             #if os(iOS)
             NotchReader { notchMeasurement in
                 GeometryReader { geometry in
-                    let fitInsets = VideoLayout.padding(notch: notchMeasurement, behavior: .fit)
+                    let fitInsets = VideoLayout.padding(notch: notchMeasurement, mode: .fit)
 
                     let zoomGeometry = VideoZoom.Geometry(
                         videoSize: videoSize(),
@@ -154,9 +185,9 @@ extension VideoPlayer {
                     )
 
                     viewport
-                        .padding(viewState.zoom.transform == nil && viewState.aspectFillBehavior == .fit ? fitInsets : .init())
-                        .opacity(viewState.aspectFillBehavior == .fill || notchMeasurement != nil ? 1 : 0)
-                        .animation(.easeInOut(duration: 0.2), value: viewState.aspectFillBehavior)
+                        .padding(viewState.zoom.transform == nil && viewState.aspectMode == .fit ? fitInsets : .init())
+                        .opacity(viewState.aspectMode != .fit || notchMeasurement != nil ? 1 : 0)
+                        .animation(.easeInOut(duration: 0.2), value: viewState.aspectMode)
                         .onChange(of: zoomGeometry, initial: true) { _, value in
                             if viewState.zoom.geometry != value {
                                 viewState.resetZoom()
@@ -168,7 +199,7 @@ extension VideoPlayer {
             }
             #else
             viewport
-                .animation(.easeInOut(duration: 0.2), value: viewState.aspectFillBehavior)
+                .animation(.easeInOut(duration: 0.2), value: viewState.aspectMode)
                 .ignoresSafeArea(.container)
             #endif
         }

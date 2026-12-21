@@ -40,7 +40,7 @@ extension VideoPlayer {
                         input: "f",
                         modifierFlags: .command
                     ) {
-                        viewState.toggleAspectFillBehavior()
+                        viewState.cycleAspectMode()
                     }
 
                     KeyCommandAction(

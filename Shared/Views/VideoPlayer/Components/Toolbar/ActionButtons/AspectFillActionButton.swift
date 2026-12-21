@@ -10,6 +10,7 @@ import SwiftUI
 
 extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
 
+    /// 画面比例：轻点依次循环六种模式，长按直接选模式
     struct AspectFill: View {
 
         @Environment(ViewState.self)
@@ -17,13 +18,22 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
 
         @ContentBuilder
         var body: some View {
-            Button(
+            Menu(
                 L10n.aspectFill,
                 systemImage: viewState.isVideoEnlarged ?
                     VideoPlayerActionButton.aspectFill.secondarySystemImage :
                     VideoPlayerActionButton.aspectFill.systemImage
             ) {
-                viewState.toggleAspectFillBehavior()
+                Picker("画面比例", selection: Binding(
+                    get: { viewState.aspectMode },
+                    set: { viewState.setAspectMode($0) }
+                )) {
+                    ForEach(ViewState.AspectMode.allCases) { mode in
+                        Text(mode.displayName).tag(mode)
+                    }
+                }
+            } primaryAction: {
+                viewState.cycleAspectMode()
             }
         }
     }

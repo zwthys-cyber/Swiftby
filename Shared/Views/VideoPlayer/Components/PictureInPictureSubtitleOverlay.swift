@@ -21,7 +21,7 @@ struct PictureInPictureSubtitleOverlay: View {
                     videoLayout: VideoPlayer.VideoLayout(
                         videoSize: geometry.size,
                         viewportSize: geometry.size,
-                        behavior: .fit
+                        mode: .fit
                     ),
                     reportCaptions: nil
                 )

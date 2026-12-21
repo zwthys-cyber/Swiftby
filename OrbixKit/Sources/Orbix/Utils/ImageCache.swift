@@ -36,10 +36,11 @@ final class ImageCache {
     func set(_ key: String, image: UIImage) {
         storeInMemory(key, image: image)
         guard let file = diskFile(for: key) else { return }
-        ioQueue.async { [diskLimitBytes] in
+        let limitBytes = diskLimitBytes
+        ioQueue.async {
             guard let data = image.jpegData(compressionQuality: 0.85) else { return }
             try? data.write(to: file, options: .atomic)
-            Self.prune(directory: file.deletingLastPathComponent(), limitBytes: diskLimitBytes)
+            Self.prune(directory: file.deletingLastPathComponent(), limitBytes: limitBytes)
         }
     }
 

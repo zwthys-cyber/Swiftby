@@ -43,7 +43,7 @@ struct MPVVideoPlayerView: View {
     var body: some View {
         videoSurface
             .frame(width: layout.renderSize.width, height: layout.renderSize.height)
-            .scaleEffect(layout.renderScale)
+            .scaleEffect(x: layout.renderScale.width, y: layout.renderScale.height)
             .offset(layout.renderOffset)
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
             .overlay {

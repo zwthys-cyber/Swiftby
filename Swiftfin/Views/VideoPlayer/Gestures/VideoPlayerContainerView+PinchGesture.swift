@@ -48,7 +48,7 @@ extension VideoPlayer.UIContainerViewController {
             guard viewState.zoom.beginPinch(
                 input: scale,
                 location: location,
-                fillsViewport: viewState.aspectFillBehavior == .fill
+                fillsViewport: viewState.aspectMode == .fill
             ) else { return }
 
             prepareZoomHaptics()

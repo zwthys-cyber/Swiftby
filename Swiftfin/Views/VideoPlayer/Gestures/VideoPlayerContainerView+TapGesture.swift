@@ -181,7 +181,7 @@ extension VideoPlayer.UIContainerViewController {
         case .aspectFill:
             guard checkGestureLock() else { return }
 
-            viewState.toggleAspectFillBehavior()
+            viewState.cycleAspectMode()
 
         case .gestureLock:
             if viewState.isGestureLocked {

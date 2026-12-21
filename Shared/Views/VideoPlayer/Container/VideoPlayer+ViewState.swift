@@ -52,10 +52,55 @@ extension VideoPlayer {
             case dimming
         }
 
-        enum AspectFillBehavior {
+        /// 画面比例模式：适应/填充裁切/拉伸铺满/固定比例/原始尺寸。
+        /// 渲染层用非等比缩放实现拉伸与固定比例，捏合缩放与之独立。
+        enum AspectMode: String, CaseIterable, Identifiable {
 
             case fit
             case fill
+            case stretch
+            case ratio16x9
+            case ratio4x3
+            case original
+
+            var id: String { rawValue }
+
+            var displayName: String {
+                switch self {
+                case .fit: "适应"
+                case .fill: "填充裁切"
+                case .stretch: "拉伸铺满"
+                case .ratio16x9: "16:9"
+                case .ratio4x3: "4:3"
+                case .original: "原始尺寸"
+                }
+            }
+
+            /// 固定比例模式的目标宽高比；其余模式为 nil
+            var forcedAspectRatio: CGFloat? {
+                switch self {
+                case .ratio16x9: 16.0 / 9.0
+                case .ratio4x3: 4.0 / 3.0
+                default: nil
+                }
+            }
+
+            var next: AspectMode {
+                let all = Self.allCases
+                let index = all.firstIndex(of: self) ?? 0
+                return all[(index + 1) % all.count]
+            }
+
+            private static let defaultsKey = "videoPlayerAspectMode"
+
+            static var persisted: AspectMode {
+                UserDefaults.standard.string(forKey: defaultsKey)
+                    .flatMap(AspectMode.init(rawValue:)) ?? .fit
+            }
+
+            func persist() {
+                UserDefaults.standard.set(rawValue, forKey: Self.defaultsKey)
+            }
         }
 
         enum Interaction: Hashable {
@@ -128,7 +173,7 @@ extension VideoPlayer {
 
         private(set) var presentation: Presentation = .hidden
 
-        private(set) var aspectFillBehavior: AspectFillBehavior = .fit
+        private(set) var aspectMode: AspectMode = .persisted
 
         var zoom = VideoZoom()
 
@@ -595,25 +640,30 @@ extension VideoPlayer {
         }
 
         func fillVideo() {
-            resetZoom()
-            aspectFillBehavior = .fill
+            setAspectMode(.fill)
         }
 
         func fitVideo() {
-            resetZoom()
-            aspectFillBehavior = .fit
+            setAspectMode(.fit)
         }
 
         var isVideoEnlarged: Bool {
-            zoom.transform.map { $0.scale > 1 } ?? (aspectFillBehavior == .fill)
+            zoom.transform.map { $0.scale > 1 } ?? (aspectMode != .fit)
         }
 
-        func toggleAspectFillBehavior() {
-            if isVideoEnlarged {
-                fitVideo()
-            } else {
-                fillVideo()
+        /// 切换画面比例模式并记住选择；捏合缩放重置，模式本身不受缩放影响
+        func setAspectMode(_ mode: AspectMode, announce: Bool = true) {
+            resetZoom()
+            aspectMode = mode
+            mode.persist()
+            if announce {
+                toastProxy.present("画面比例：\(mode.displayName)", systemName: "aspectratio")
             }
+        }
+
+        /// 尺寸按钮/双击/快捷键：依次循环六种比例模式
+        func cycleAspectMode() {
+            setAspectMode(aspectMode.next)
         }
 
         #if os(iOS)
