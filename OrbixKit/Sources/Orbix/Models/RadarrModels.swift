@@ -358,3 +358,89 @@ struct MoviePosterCatalog {
     let movies: [RadarrMovie]
     let movieIDsByHash: [String: Int]
 }
+
+// MARK: - 队列 / 历史
+
+struct RadarrQueuePage: Decodable {
+    let records: [RadarrQueueRecord]
+    let totalRecords: Int?
+}
+
+struct RadarrQueueRecord: Decodable, Identifiable {
+    let id: Int
+    let movieId: Int?
+    let title: String?
+    let size: Int64?
+    let sizeleft: Int64?
+    let timeleft: String?
+    let status: String?
+    let trackedDownloadStatus: String?
+    let trackedDownloadState: String?
+    let errorMessage: String?
+    let downloadId: String?
+    let indexer: String?
+    let movie: RadarrQueueMovie?
+
+    var displayTitle: String { movie?.title ?? title ?? "" }
+
+    /// 0...1
+    var progress: Double {
+        guard let size, size > 0, let sizeleft else { return 0 }
+        return min(1, max(0, 1 - Double(sizeleft) / Double(size)))
+    }
+
+    var statusLabel: String {
+        if let errorMessage, !errorMessage.isEmpty { return errorMessage }
+        switch (trackedDownloadState ?? status ?? "").lowercased() {
+        case "downloading": return String(localized: "下载中", comment: "Downloading")
+        case "importpending", "importing": return String(localized: "导入中", comment: "Importing")
+        case "imported": return String(localized: "已导入", comment: "Imported")
+        case "failedpending", "failed": return String(localized: "下载失败", comment: "Download failed")
+        case "queued", "delay": return String(localized: "排队中", comment: "Queued")
+        case "paused": return String(localized: "已暂停", comment: "Paused")
+        case "warning": return String(localized: "需要注意", comment: "Warning")
+        default: return status ?? trackedDownloadState ?? ""
+        }
+    }
+}
+
+struct RadarrQueueMovie: Decodable {
+    let title: String?
+    let year: Int?
+}
+
+struct RadarrHistoryPage: Decodable {
+    let records: [RadarrHistoryRecord]
+    let totalRecords: Int?
+}
+
+struct RadarrHistoryRecord: Decodable, Identifiable {
+    let id: Int
+    let movieId: Int?
+    let sourceTitle: String?
+    let date: String?
+    /// grabbed / downloadFolderImported / downloadFailed / movieFileDeleted 等
+    let eventType: String?
+    let movie: RadarrQueueMovie?
+
+    var displayTitle: String { movie?.title ?? sourceTitle ?? "" }
+
+    var eventLabel: String {
+        switch eventType {
+        case "grabbed": return String(localized: "已抓取", comment: "Grabbed")
+        case "downloadFolderImported": return String(localized: "已入库", comment: "Imported")
+        case "downloadFailed": return String(localized: "下载失败", comment: "Download failed")
+        case "downloadIgnored": return String(localized: "已忽略", comment: "Ignored")
+        case "movieFileDeleted": return String(localized: "文件已删除", comment: "File deleted")
+        case "movieFileRenamed": return String(localized: "文件已重命名", comment: "File renamed")
+        default: return eventType ?? ""
+        }
+    }
+
+    var dateValue: Date? {
+        guard let date else { return nil }
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter.date(from: date) ?? ISO8601DateFormatter().date(from: date)
+    }
+}

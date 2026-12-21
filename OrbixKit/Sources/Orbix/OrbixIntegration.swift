@@ -30,6 +30,7 @@ extension EnvironmentValues {
 
 public struct OrbixAccess<Content: View>: View {
     @StateObject private var lock = AppLockService.shared
+    @Environment(\.scenePhase) private var scenePhase
     private let content: Content
 
     public init(@ViewBuilder content: () -> Content) { self.content = content() }
@@ -37,6 +38,17 @@ public struct OrbixAccess<Content: View>: View {
         // 应用锁只作用于 Orbix 的发现/下载页（见 OrbixPanel），
         // 这里仅注入服务，Jellyfin 首页与播放不被锁定。
         content.environmentObject(lock)
+            .onChange(of: scenePhase) { _, phase in
+                switch phase {
+                case .background:
+                    OrbixBackgroundTasks.scheduleRefresh()
+                case .active:
+                    // 前台打开时顺手检查一次新完成项并通知
+                    Task { await CompletionChecker.checkAndNotify() }
+                default:
+                    break
+                }
+            }
     }
 }
 

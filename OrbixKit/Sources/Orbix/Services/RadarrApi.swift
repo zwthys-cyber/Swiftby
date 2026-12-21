@@ -284,6 +284,28 @@ actor RadarrApi {
         }
     }
 
+    func queue(pageSize: Int = 100) async throws -> RadarrQueuePage {
+        let data = try await request("queue", query: [
+            URLQueryItem(name: "page", value: "1"),
+            URLQueryItem(name: "pageSize", value: String(pageSize)),
+            URLQueryItem(name: "includeMovie", value: "true"),
+            URLQueryItem(name: "sortKey", value: "timeleft"),
+            URLQueryItem(name: "sortDirection", value: "ascending")
+        ], timeout: 30)
+        return try JSONDecoder().decode(RadarrQueuePage.self, from: data)
+    }
+
+    func history(pageSize: Int = 50) async throws -> RadarrHistoryPage {
+        let data = try await request("history", query: [
+            URLQueryItem(name: "page", value: "1"),
+            URLQueryItem(name: "pageSize", value: String(pageSize)),
+            URLQueryItem(name: "includeMovie", value: "true"),
+            URLQueryItem(name: "sortKey", value: "date"),
+            URLQueryItem(name: "sortDirection", value: "descending")
+        ], timeout: 30)
+        return try JSONDecoder().decode(RadarrHistoryPage.self, from: data)
+    }
+
     /// 由 Radarr 抓取资源，保留下载分类、历史记录和下载完成后的自动导入。
     func grabRelease(guid: String, indexerId: Int) async throws {
         let payload: [String: Any] = ["guid": guid, "indexerId": indexerId]

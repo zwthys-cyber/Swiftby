@@ -14,6 +14,8 @@ import UIKit
 struct SwiftfinApp: App {
 
     init() {
+        // 下载完成通知的后台刷新任务必须在启动完成前注册
+        OrbixBackgroundTasks.register()
         Self.configure()
 
         UIScrollView.appearance().keyboardDismissMode = .onDrag

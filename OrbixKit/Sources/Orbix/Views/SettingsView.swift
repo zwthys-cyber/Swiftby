@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 struct SettingsView: View {
     let onLogout: () -> Void
@@ -16,6 +17,9 @@ struct SettingsView: View {
 
     @State private var radarrStatus: IntegrationStatus = .notConfigured
     @State private var prowlarrStatus: IntegrationStatus = .notConfigured
+    @State private var notificationsEnabled = CompletionNotificationStore.isEnabled
+    @State private var notificationAuth: UNAuthorizationStatus = .notDetermined
+    @State private var isCheckingCompletions = false
 
     private enum IntegrationStatus: Equatable {
         case notConfigured
@@ -97,6 +101,37 @@ struct SettingsView: View {
                         }
                     }
 
+                }
+
+                Section(String(localized: "通知", comment: "Notifications")) {
+                    Toggle(String(localized: "下载完成通知", comment: "Download completion notifications"),
+                           isOn: $notificationsEnabled)
+                        .onChange(of: notificationsEnabled) { _, enabled in
+                            setNotificationsEnabled(enabled)
+                        }
+                    if notificationsEnabled {
+                        if notificationAuth == .denied {
+                            Label(String(localized: "系统通知权限未开启，请到 iOS 设置 → 通知中允许本 App 发送通知。",
+                                         comment: "Notification permission denied hint"),
+                                  systemImage: "bell.slash")
+                                .font(.footnote)
+                                .foregroundStyle(.orange)
+                        }
+                        Button {
+                            checkCompletionsNow()
+                        } label: {
+                            HStack {
+                                Text(String(localized: "立即检查完成情况", comment: "Check completions now"))
+                                Spacer()
+                                if isCheckingCompletions { ProgressView().controlSize(.small) }
+                            }
+                        }
+                        .disabled(isCheckingCompletions)
+                    }
+                    Text(String(localized: "开启后，App 会在后台定期检查 qBittorrent 已完成种子与 Radarr 入库记录并发送本地通知。后台检查由 iOS 按使用习惯调度，间隔不保证（可能延迟数十分钟到数小时）；关闭系统「后台 App 刷新」或强杀 App 后不会运行。打开 App 时也会立即检查。",
+                                comment: "Completion notification limits"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
 
                 if appLock.isDeviceSupported {
@@ -348,7 +383,33 @@ struct SettingsView: View {
     }
 
     // MARK: - Data
+    private func setNotificationsEnabled(_ enabled: Bool) {
+        CompletionNotificationStore.isEnabled = enabled
+        guard enabled else { return }
+        Task {
+            _ = await CompletionChecker.requestPermission()
+            let status = await CompletionChecker.authorizationStatus()
+            await MainActor.run { notificationAuth = status }
+            // 首次开启只建立基线，不补发历史完成通知
+            await CompletionChecker.checkAndNotify()
+            OrbixBackgroundTasks.scheduleRefresh()
+        }
+    }
+
+    private func checkCompletionsNow() {
+        isCheckingCompletions = true
+        Task {
+            await CompletionChecker.checkAndNotify()
+            await MainActor.run { isCheckingCompletions = false }
+        }
+    }
+
     private func loadInfo() {
+        notificationsEnabled = CompletionNotificationStore.isEnabled
+        Task {
+            let status = await CompletionChecker.authorizationStatus()
+            await MainActor.run { notificationAuth = status }
+        }
         appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
         buildNumber = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0"
         let radarr = RadarrConfig.load()
