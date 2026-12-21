@@ -251,7 +251,7 @@ struct SearchView: View {
             await MainActor.run {
                 guard searchToken == token else { return }
                 isLoading = false
-                state = .error(error.localizedDescription)
+                state = .error(FriendlyError.message(for: error))
             }
         }
     }

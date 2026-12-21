@@ -98,7 +98,7 @@ struct TorrentDetailFileSheet: View {
                 }
             } catch {
                 await MainActor.run {
-                    errorMessage = String(format: String(localized: "操作失败：%@", bundle: .module, comment: "Operation failed"), error.localizedDescription)
+                    errorMessage = String(format: String(localized: "操作失败：%@", bundle: .module, comment: "Operation failed"), FriendlyError.message(for: error))
                     showErrorToast = true
                     AppHaptics.error()
                 }

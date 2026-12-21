@@ -222,7 +222,7 @@ struct MovieDiscoveryView: View {
             if requestID == id { isLoading = false }
         } catch {
             guard requestID == id, !Task.isCancelled else { return }
-            errorMessage = error.localizedDescription
+            errorMessage = FriendlyError.message(for: error)
             isLoading = false
         }
     }

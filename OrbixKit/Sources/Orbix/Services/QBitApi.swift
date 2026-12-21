@@ -266,7 +266,7 @@ actor QBitApi {
             case .cannotFindHost:
                 hint = String(localized: "找不到服务器，请检查 IP 或域名", bundle: .module, comment: "Server not found hint")
             default:
-                hint = nsError.localizedDescription
+                hint = FriendlyError.message(for: error)
             }
             return ConnectResult(status: .network, message: String(format: String(localized: "%@（错误码 %d）", bundle: .module, comment: "Error with code"), hint, nsError.code))
         }

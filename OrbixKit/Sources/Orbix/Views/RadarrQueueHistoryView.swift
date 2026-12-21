@@ -196,7 +196,7 @@ struct RadarrQueueHistoryView: View {
             history = h.records
             errorMessage = nil
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = FriendlyError.message(for: error)
         }
         isLoading = false
     }

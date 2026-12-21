@@ -4,6 +4,8 @@ enum ArrError: LocalizedError, Equatable {
     case notConfigured(String)
     case unauthorized
     case http(Int)
+    /// 服务端返回的具体错误消息（如 400 校验失败原因）
+    case server(status: Int, message: String)
 
     var errorDescription: String? {
         switch self {
@@ -12,7 +14,9 @@ enum ArrError: LocalizedError, Equatable {
         case .unauthorized:
             return String(localized: "API Key 无效", bundle: .module, comment: "Invalid API key")
         case .http(let code):
-            return "HTTP \(code)"
+            return String(format: String(localized: "服务器返回 HTTP %d，请稍后重试。", bundle: .module, comment: "Arr HTTP error"), code)
+        case .server(_, let message):
+            return message
         }
     }
 }
@@ -99,7 +103,11 @@ actor ArrAPIClient {
         switch http.statusCode {
         case 200...299: return data
         case 401, 403: throw ArrError.unauthorized
-        default: throw ArrError.http(http.statusCode)
+        default:
+            if let message = FriendlyError.arrServerMessage(from: data) {
+                throw ArrError.server(status: http.statusCode, message: message)
+            }
+            throw ArrError.http(http.statusCode)
         }
     }
 

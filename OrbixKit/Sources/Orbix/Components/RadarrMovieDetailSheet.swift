@@ -236,7 +236,7 @@ struct RadarrMovieDetailSheet: View {
             } catch {
                 await MainActor.run {
                     isSavingConfig = false
-                    errorMessage = error.localizedDescription
+                    errorMessage = FriendlyError.message(for: error)
                     AppHaptics.error()
                     showErrorToast = true
                 }
@@ -409,7 +409,7 @@ struct RadarrMovieDetailSheet: View {
                 monitorMovie = current.monitored ?? true
                 savedMonitored = monitorMovie
             }
-        } catch { releaseError = error.localizedDescription }
+        } catch { releaseError = FriendlyError.message(for: error) }
     }
 
     private var isBackgroundSearching: Bool { releaseSearchToken != nil && !isSearchingReleases }
@@ -492,7 +492,7 @@ struct RadarrMovieDetailSheet: View {
                 await MainActor.run {
                     guard releaseSearchToken == token else { return }
                     finishWaiting(token: token)
-                    releaseError = error.localizedDescription
+                    releaseError = FriendlyError.message(for: error)
                     AppHaptics.error()
                 }
             }
@@ -555,7 +555,7 @@ struct RadarrMovieDetailSheet: View {
             } catch {
                 await MainActor.run {
                     isDeletingMovie = false
-                    errorMessage = error.localizedDescription
+                    errorMessage = FriendlyError.message(for: error)
                     showErrorToast = true
                     AppHaptics.error()
                 }
@@ -594,7 +594,7 @@ struct RadarrMovieDetailSheet: View {
             } catch {
                 await MainActor.run {
                     addingGuid = nil
-                    errorMessage = error.localizedDescription
+                    errorMessage = FriendlyError.message(for: error)
                     AppHaptics.error()
                     showErrorToast = true
                 }

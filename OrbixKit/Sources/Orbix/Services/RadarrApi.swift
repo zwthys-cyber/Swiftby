@@ -25,6 +25,8 @@ actor RadarrApi {
         case unauthorized
         case noDefaults
         case http(Int)
+        /// 服务端返回的具体错误消息（如 400 校验失败原因）
+        case server(status: Int, message: String)
         case connectionLost
 
         var errorDescription: String? {
@@ -32,7 +34,8 @@ actor RadarrApi {
             case .notConfigured: return String(localized: "未配置 Radarr 服务器", bundle: .module, comment: "Radarr not configured")
             case .unauthorized: return String(localized: "API Key 无效", bundle: .module, comment: "Invalid API key")
             case .noDefaults: return String(localized: "请先选择有效的质量配置和电影目录", bundle: .module, comment: "Missing quality profile or root folder")
-            case .http(let code): return "HTTP \(code)"
+            case .http(let code): return String(format: String(localized: "服务器返回 HTTP %d，请稍后重试。", bundle: .module, comment: "Radarr HTTP error"), code)
+            case .server(_, let message): return message
             case .connectionLost: return String(localized: "与 Radarr 的连接中断，自动重试后仍失败。索引器可能响应过慢，请稍后再试。", bundle: .module, comment: "Radarr connection lost after retry")
             }
         }
@@ -96,7 +99,11 @@ actor RadarrApi {
         switch http.statusCode {
         case 200...299: return data
         case 401, 403: throw RadarrError.unauthorized
-        default: throw RadarrError.http(http.statusCode)
+        default:
+            if let message = FriendlyError.arrServerMessage(from: data) {
+                throw RadarrError.server(status: http.statusCode, message: message)
+            }
+            throw RadarrError.http(http.statusCode)
         }
     }
 

@@ -530,7 +530,7 @@ struct SettingsView: View {
             } catch {
                 await MainActor.run {
                     isDownloading = false
-                    downloadError = error.localizedDescription
+                    downloadError = FriendlyError.message(for: error)
                 }
             }
         }

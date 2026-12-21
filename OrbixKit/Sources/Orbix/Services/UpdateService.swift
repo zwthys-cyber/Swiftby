@@ -29,7 +29,7 @@ actor UpdateService {
             PersistenceService.shared.cachedUpdateTag = release.tag
             return result(for: release, currentVersion: currentVersion, currentBuild: currentBuild)
         } catch {
-            return .failed(currentVersion, error: error.localizedDescription)
+            return .failed(currentVersion, error: FriendlyError.message(for: error))
         }
     }
 

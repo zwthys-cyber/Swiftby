@@ -427,7 +427,7 @@ struct ArrInstanceSettingsView: View {
                 break
             }
         }
-        return error.localizedDescription
+        return FriendlyError.message(for: error)
     }
 }
 

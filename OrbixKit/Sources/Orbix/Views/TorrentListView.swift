@@ -656,7 +656,7 @@ struct TorrentListView: View {
                 await MainActor.run {
                     self.isLoading = false
                     self.lastRefreshDate = Date()
-                    let message = String(format: String(localized: "获取种子列表失败: %@", bundle: .module, comment: "Failed to fetch torrent list: error"), error.localizedDescription)
+                    let message = String(format: String(localized: "获取种子列表失败: %@", bundle: .module, comment: "Failed to fetch torrent list: error"), FriendlyError.message(for: error))
                     // 同一错误只弹一次，避免每轮轮询重复 toast
                     if message != self.lastErrorMessage {
                         self.lastErrorMessage = message

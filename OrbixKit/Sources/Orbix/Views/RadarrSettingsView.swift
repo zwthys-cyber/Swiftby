@@ -434,7 +434,7 @@ struct RadarrSettingsView: View {
 
     private static func describe(_ error: Error) -> String {
         if let radarrError = error as? RadarrApi.RadarrError {
-            return radarrError.localizedDescription
+            return FriendlyError.message(for: radarrError)
         }
         if let urlError = error as? URLError {
             switch urlError.code {
@@ -453,7 +453,7 @@ struct RadarrSettingsView: View {
                 break
             }
         }
-        return error.localizedDescription
+        return FriendlyError.message(for: error)
     }
 }
 

@@ -223,7 +223,7 @@ struct AddTorrentView: View {
 
                 await MainActor.run {
                     isSubmitting = false
-                    lastError = error.localizedDescription
+                    lastError = FriendlyError.message(for: error)
                     showError = true
                 }
             }

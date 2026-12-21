@@ -513,7 +513,7 @@ struct TorrentDetailView: View {
                 refreshError = nil
             }
         } catch is CancellationError { return }
-        catch { refreshError = String(format: String(localized: "刷新失败：%@", bundle: .module, comment: "Refresh failed"), error.localizedDescription) }
+        catch { refreshError = String(format: String(localized: "刷新失败：%@", bundle: .module, comment: "Refresh failed"), FriendlyError.message(for: error)) }
     }
 
     private func refreshFilesTrackers() async {
@@ -629,7 +629,7 @@ struct TorrentDetailView: View {
                 }
             } catch {
                 await MainActor.run {
-                    actionErrorMessage = String(format: String(localized: "操作失败：%@", bundle: .module, comment: "Operation failed"), error.localizedDescription)
+                    actionErrorMessage = String(format: String(localized: "操作失败：%@", bundle: .module, comment: "Operation failed"), FriendlyError.message(for: error))
                     showActionErrorToast = true
                 }
                 AppHaptics.error()
@@ -646,7 +646,7 @@ struct TorrentDetailView: View {
                 await MainActor.run { dismiss() }
             } catch {
                 await MainActor.run {
-                    actionErrorMessage = String(format: String(localized: "操作失败：%@", bundle: .module, comment: "Operation failed"), error.localizedDescription)
+                    actionErrorMessage = String(format: String(localized: "操作失败：%@", bundle: .module, comment: "Operation failed"), FriendlyError.message(for: error))
                     showActionErrorToast = true
                     AppHaptics.error()
                 }

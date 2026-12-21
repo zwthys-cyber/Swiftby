@@ -116,7 +116,7 @@ struct SonarrDiscoveryView: View {
             } catch {
                 guard !Task.isCancelled else { return }
                 await MainActor.run {
-                    errorMessage = error.localizedDescription
+                    errorMessage = FriendlyError.message(for: error)
                     isLoading = false
                 }
             }
@@ -254,7 +254,7 @@ struct SonarrQueueView: View {
             records = try await SonarrApi.shared.queue().records
             errorMessage = nil
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = FriendlyError.message(for: error)
         }
         isLoading = false
     }

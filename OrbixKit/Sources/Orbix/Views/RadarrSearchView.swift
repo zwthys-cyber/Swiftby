@@ -120,7 +120,7 @@ struct RadarrSearchView: View {
             guard !Task.isCancelled else { return }
             await MainActor.run {
                 movies = []
-                errorMessage = error.localizedDescription
+                errorMessage = FriendlyError.message(for: error)
                 isLoading = false
             }
         }

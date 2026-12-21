@@ -281,7 +281,7 @@ struct SonarrSeriesDetailSheet: View {
             selectedFolder = f.contains { $0.path == savedFolder } ? savedFolder : (f.count == 1 ? f[0].path : "")
             if isInLibrary { await loadEpisodes() }
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = FriendlyError.message(for: error)
             showErrorToast = true
         }
     }
@@ -293,7 +293,7 @@ struct SonarrSeriesDetailSheet: View {
         do {
             episodes = try await SonarrApi.shared.episodes(seriesId: id)
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = FriendlyError.message(for: error)
             showErrorToast = true
         }
     }
@@ -317,7 +317,7 @@ struct SonarrSeriesDetailSheet: View {
             } catch {
                 await MainActor.run {
                     isAdding = false
-                    errorMessage = error.localizedDescription
+                    errorMessage = FriendlyError.message(for: error)
                     AppHaptics.error()
                     showErrorToast = true
                 }
@@ -463,7 +463,7 @@ private struct SonarrReleaseSheet: View {
                     return ($0.seeders ?? 0) > ($1.seeders ?? 0)
                 }
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = FriendlyError.message(for: error)
         }
     }
 
@@ -483,7 +483,7 @@ private struct SonarrReleaseSheet: View {
             } catch {
                 await MainActor.run {
                     addingGuid = nil
-                    errorMessage = error.localizedDescription
+                    errorMessage = FriendlyError.message(for: error)
                     AppHaptics.error()
                     showErrorToast = true
                 }
