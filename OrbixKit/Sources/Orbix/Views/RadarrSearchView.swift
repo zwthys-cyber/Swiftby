@@ -16,23 +16,23 @@ struct RadarrSearchView: View {
             Group {
                 if !isConfigured {
                     ContentUnavailableView {
-                        Label(String(localized: "未配置 Radarr", comment: "Radarr not configured"), systemImage: "film.stack")
+                        Label(String(localized: "未配置 Radarr", bundle: .module, comment: "Radarr not configured"), systemImage: "film.stack")
                     } description: {
-                        Text(String(localized: "请到 设置 → Radarr 填写服务器地址和 API Key", comment: "Configure Radarr hint"))
+                        Text(String(localized: "请到 设置 → Radarr 填写服务器地址和 API Key", bundle: .module, comment: "Configure Radarr hint"))
                     }
                 } else if isLoading && movies.isEmpty {
-                    ProgressView(String(localized: "正在搜索电影…", comment: "Searching movies"))
+                    ProgressView(String(localized: "正在搜索电影…", bundle: .module, comment: "Searching movies"))
                 } else if let error = errorMessage {
                     ContentUnavailableView {
-                        Label(String(localized: "搜索失败", comment: "Search failed"), systemImage: "exclamationmark.triangle")
+                        Label(String(localized: "搜索失败", bundle: .module, comment: "Search failed"), systemImage: "exclamationmark.triangle")
                     } description: {
                         Text(error)
                     }
                 } else if query.isEmpty {
                     ContentUnavailableView {
-                        Label(String(localized: "搜索电影", comment: "Search movies"), systemImage: "film")
+                        Label(String(localized: "搜索电影", bundle: .module, comment: "Search movies"), systemImage: "film")
                     } description: {
-                        Text(String(localized: "输入电影名称，通过 Radarr 搜索资源", comment: "Radarr search hint"))
+                        Text(String(localized: "输入电影名称，通过 Radarr 搜索资源", bundle: .module, comment: "Radarr search hint"))
                     }
                 } else if movies.isEmpty && !isLoading {
                     ContentUnavailableView.search(text: query)
@@ -49,7 +49,7 @@ struct RadarrSearchView: View {
             .searchable(
                 text: $query,
                 placement: .navigationBarDrawer(displayMode: .always),
-                prompt: Text(String(localized: "电影名称", comment: "Movie name"))
+                prompt: Text(String(localized: "电影名称", bundle: .module, comment: "Movie name"))
             )
             .onChange(of: query) { _, _ in debounceSearch() }
             .onAppear { isConfigured = RadarrConfig.load().isConfigured }
@@ -168,8 +168,8 @@ private struct MovieRow: View {
                 if movie.isInLibrary {
                     Label(
                         movie.hasFile == true
-                            ? String(localized: "已入库", comment: "Downloaded")
-                            : String(localized: "已在 Radarr", comment: "In Radarr"),
+                            ? String(localized: "已入库", bundle: .module, comment: "Downloaded")
+                            : String(localized: "已在 Radarr", bundle: .module, comment: "In Radarr"),
                         systemImage: movie.hasFile == true ? "checkmark.circle.fill" : "bookmark.fill"
                     )
                     .font(.caption2.weight(.medium))

@@ -26,9 +26,11 @@ final class MovieGenreTests: XCTestCase {
     }
 
     func testGenreLabelsAreLocalizedWithoutDiscardingUnknownValues() {
-        XCTAssertEqual(MovieGenre.localizedName("Action"), "动作")
-        XCTAssertEqual(MovieGenre.localizedName("Science Fiction"), "科幻")
-        XCTAssertEqual(MovieGenre.localizedName("Documentary"), "纪录片")
+        // title 随系统语言本地化，这里只断言映射关系不断言具体语言文案
+        XCTAssertEqual(MovieGenre.localizedName("Action"), MovieGenre.action.title)
+        XCTAssertEqual(MovieGenre.localizedName("Science Fiction"), MovieGenre.scienceFiction.title)
+        XCTAssertEqual(MovieGenre.localizedName("Documentary"), MovieGenre.documentary.title)
+        XCTAssertFalse(MovieGenre.action.title.isEmpty)
         XCTAssertEqual(MovieGenre.localizedName("Unusual source genre"), "Unusual source genre")
     }
 }

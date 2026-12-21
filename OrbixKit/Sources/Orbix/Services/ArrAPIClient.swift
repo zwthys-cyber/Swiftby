@@ -8,9 +8,9 @@ enum ArrError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .notConfigured(let service):
-            return String(format: String(localized: "未配置 %@ 服务器", comment: "Arr not configured"), service)
+            return String(format: String(localized: "未配置 %@ 服务器", bundle: .module, comment: "Arr not configured"), service)
         case .unauthorized:
-            return String(localized: "API Key 无效", comment: "Invalid API key")
+            return String(localized: "API Key 无效", bundle: .module, comment: "Invalid API key")
         case .http(let code):
             return "HTTP \(code)"
         }

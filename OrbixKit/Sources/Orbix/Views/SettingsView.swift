@@ -30,10 +30,10 @@ struct SettingsView: View {
 
         var label: String {
             switch self {
-            case .notConfigured: return String(localized: "未配置", comment: "Not configured")
-            case .checking: return String(localized: "连接中", comment: "Connecting")
-            case .connected: return String(localized: "已连接", comment: "Connected")
-            case .failed: return String(localized: "未连接", comment: "Not connected")
+            case .notConfigured: return String(localized: "未配置", bundle: .module, comment: "Not configured")
+            case .checking: return String(localized: "连接中", bundle: .module, comment: "Connecting")
+            case .connected: return String(localized: "已连接", bundle: .module, comment: "Connected")
+            case .failed: return String(localized: "未连接", bundle: .module, comment: "Not connected")
             }
         }
 
@@ -60,7 +60,7 @@ struct SettingsView: View {
             List {
                 serverProfileSection
 
-                Section(String(localized: "集成", comment: "Integrations")) {
+                Section(String(localized: "集成", bundle: .module, comment: "Integrations")) {
                     NavigationLink {
                         RadarrSettingsView()
                     } label: {
@@ -85,7 +85,7 @@ struct SettingsView: View {
                         RadarrQueueHistoryView()
                     } label: {
                         Label {
-                            Text(String(localized: "Radarr 队列与历史", comment: "Radarr queue and history"))
+                            Text(String(localized: "Radarr 队列与历史", bundle: .module, comment: "Radarr queue and history"))
                         } icon: {
                             Image(systemName: "list.bullet.rectangle")
                                 .foregroundStyle(.orange)
@@ -134,15 +134,15 @@ struct SettingsView: View {
 
                 }
 
-                Section(String(localized: "通知", comment: "Notifications")) {
-                    Toggle(String(localized: "下载完成通知", comment: "Download completion notifications"),
+                Section(String(localized: "通知", bundle: .module, comment: "Notifications")) {
+                    Toggle(String(localized: "下载完成通知", bundle: .module, comment: "Download completion notifications"),
                            isOn: $notificationsEnabled)
                         .onChange(of: notificationsEnabled) { _, enabled in
                             setNotificationsEnabled(enabled)
                         }
                     if notificationsEnabled {
                         if notificationAuth == .denied {
-                            Label(String(localized: "系统通知权限未开启，请到 iOS 设置 → 通知中允许本 App 发送通知。",
+                            Label(String(localized: "系统通知权限未开启，请到 iOS 设置 → 通知中允许本 App 发送通知。", bundle: .module,
                                          comment: "Notification permission denied hint"),
                                   systemImage: "bell.slash")
                                 .font(.footnote)
@@ -152,26 +152,26 @@ struct SettingsView: View {
                             checkCompletionsNow()
                         } label: {
                             HStack {
-                                Text(String(localized: "立即检查完成情况", comment: "Check completions now"))
+                                Text(String(localized: "立即检查完成情况", bundle: .module, comment: "Check completions now"))
                                 Spacer()
                                 if isCheckingCompletions { ProgressView().controlSize(.small) }
                             }
                         }
                         .disabled(isCheckingCompletions)
                     }
-                    Text(String(localized: "开启后，App 会在后台定期检查 qBittorrent 已完成种子与 Radarr 入库记录并发送本地通知。后台检查由 iOS 按使用习惯调度，间隔不保证（可能延迟数十分钟到数小时）；关闭系统「后台 App 刷新」或强杀 App 后不会运行。打开 App 时也会立即检查。",
+                    Text(String(localized: "开启后，App 会在后台定期检查 qBittorrent 已完成种子与 Radarr 入库记录并发送本地通知。后台检查由 iOS 按使用习惯调度，间隔不保证（可能延迟数十分钟到数小时）；关闭系统「后台 App 刷新」或强杀 App 后不会运行。打开 App 时也会立即检查。", bundle: .module,
                                 comment: "Completion notification limits"))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
 
                 if appLock.isDeviceSupported {
-                    Section(String(localized: "安全", comment: "Security")) {
+                    Section(String(localized: "安全", bundle: .module, comment: "Security")) {
                         appLockToggle
                     }
                 }
 
-                Section(String(localized: "更新", comment: "Update")) {
+                Section(String(localized: "更新", bundle: .module, comment: "Update")) {
                     updateRow
                     if let release = updateCheck?.latest {
                         releaseRow(release)
@@ -181,11 +181,11 @@ struct SettingsView: View {
                     }
                 }
 
-                Section(String(localized: "关于", comment: "About")) {
-                    LabeledContent(String(localized: "版本", comment: "Version")) {
+                Section(String(localized: "关于", bundle: .module, comment: "About")) {
+                    LabeledContent(String(localized: "版本", bundle: .module, comment: "Version")) {
                         Text(appVersion).monospacedDigit()
                     }
-                    LabeledContent(String(localized: "构建号", comment: "Build")) {
+                    LabeledContent(String(localized: "构建号", bundle: .module, comment: "Build")) {
                         Text(buildNumber).monospacedDigit()
                     }
                 }
@@ -200,10 +200,10 @@ struct SettingsView: View {
             }
             .listStyle(.insetGrouped)
             .navigationTitle(OrbixStrings.navSettings)
-            .alert(String(localized: "下载更新失败", comment: "Update download failed"),
+            .alert(String(localized: "下载更新失败", bundle: .module, comment: "Update download failed"),
                    isPresented: Binding(get: { downloadError != nil },
                                         set: { if !$0 { downloadError = nil } })) {
-                Button(String(localized: "好", comment: "OK"), role: .cancel) {}
+                Button(String(localized: "好", bundle: .module, comment: "OK"), role: .cancel) {}
             } message: {
                 Text(downloadError ?? "")
             }
@@ -236,7 +236,7 @@ struct SettingsView: View {
                             Image(systemName: "lock.fill")
                                 .font(.caption2)
                                 .foregroundStyle(.green)
-                                .accessibilityLabel(String(localized: "已启用 HTTPS", comment: "HTTPS enabled"))
+                                .accessibilityLabel(String(localized: "已启用 HTTPS", bundle: .module, comment: "HTTPS enabled"))
                         }
                     }
 
@@ -244,9 +244,9 @@ struct SettingsView: View {
                         Circle()
                             .fill(serverOnline == true ? Color.green : (serverOnline == false ? Color.red : Color(.tertiaryLabel)))
                             .frame(width: 7, height: 7)
-                        Text(serverOnline == true ? String(localized: "在线", comment: "Online") :
-                                serverOnline == false ? String(localized: "离线", comment: "Offline") :
-                                String(localized: "检测中…", comment: "Checking"))
+                        Text(serverOnline == true ? String(localized: "在线", bundle: .module, comment: "Online") :
+                                serverOnline == false ? String(localized: "离线", bundle: .module, comment: "Offline") :
+                                String(localized: "检测中…", bundle: .module, comment: "Checking"))
                             .font(.footnote)
                             .foregroundStyle(serverOnline == true ? Color.green : Color.secondary)
                     }
@@ -275,7 +275,7 @@ struct SettingsView: View {
                 Button {
                     UIPasteboard.general.string = serverURL
                 } label: {
-                    Label(String(localized: "复制地址", comment: "Copy address"), systemImage: "doc.on.doc")
+                    Label(String(localized: "复制地址", bundle: .module, comment: "Copy address"), systemImage: "doc.on.doc")
                 }
             }
             Button(role: .destructive) {
@@ -289,16 +289,16 @@ struct SettingsView: View {
     // MARK: - Security
     private var appLockToggle: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Toggle(String(localized: "应用锁", comment: "App lock"), isOn: $appLock.isEnabled)
+            Toggle(String(localized: "应用锁", bundle: .module, comment: "App lock"), isOn: $appLock.isEnabled)
 
             if appLock.isEnabled {
-                Picker(String(localized: "锁定宽限", comment: "Lock grace period"),
+                Picker(String(localized: "锁定宽限", bundle: .module, comment: "Lock grace period"),
                        selection: $appLock.grace) {
                     ForEach(AppLockGrace.allCases) { grace in
                         Text(grace.label).tag(grace)
                     }
                 }
-                Text(String(localized: "只锁定发现与下载页，Jellyfin 首页与播放不受影响；切到后台超过宽限后需重新验证。",
+                Text(String(localized: "只锁定发现与下载页，Jellyfin 首页与播放不受影响；切到后台超过宽限后需重新验证。", bundle: .module,
                             comment: "App lock scope hint"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)

@@ -21,8 +21,8 @@ struct CopyButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(copied
-            ? String(localized: "已复制", comment: "Copied")
-            : String(localized: "复制", comment: "Copy"))
+            ? String(localized: "已复制", bundle: .module, comment: "Copied")
+            : String(localized: "复制", bundle: .module, comment: "Copy"))
     }
 }
 

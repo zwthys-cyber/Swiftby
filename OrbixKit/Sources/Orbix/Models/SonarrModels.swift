@@ -33,10 +33,10 @@ struct SonarrSeries: Codable, Identifiable, Equatable {
 
     var statusLabel: String {
         switch status?.lowercased() {
-        case "continuing": return String(localized: "连载中", comment: "Continuing")
-        case "ended": return String(localized: "已完结", comment: "Ended")
-        case "upcoming": return String(localized: "即将播出", comment: "Upcoming")
-        case "deleted": return String(localized: "已删除", comment: "Deleted")
+        case "continuing": return String(localized: "连载中", bundle: .module, comment: "Continuing")
+        case "ended": return String(localized: "已完结", bundle: .module, comment: "Ended")
+        case "upcoming": return String(localized: "即将播出", bundle: .module, comment: "Upcoming")
+        case "deleted": return String(localized: "已删除", bundle: .module, comment: "Deleted")
         default: return status ?? ""
         }
     }
@@ -90,7 +90,7 @@ struct SonarrEpisode: Codable, Identifiable, Equatable {
     let overview: String?
 
     var displayTitle: String {
-        let name = title?.isEmpty == false ? title! : String(localized: "未命名集", comment: "Untitled episode")
+        let name = title?.isEmpty == false ? title! : String(localized: "未命名集", bundle: .module, comment: "Untitled episode")
         return String(format: "S%02dE%02d · %@", seasonNumber, episodeNumber, name)
     }
 
@@ -120,10 +120,10 @@ enum SonarrMonitorMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .all: return String(localized: "全部季集", comment: "Monitor all")
-        case .future: return String(localized: "仅未来集", comment: "Monitor future")
-        case .missing: return String(localized: "缺失集", comment: "Monitor missing")
-        case .none: return String(localized: "不监控", comment: "Monitor none")
+        case .all: return String(localized: "全部季集", bundle: .module, comment: "Monitor all")
+        case .future: return String(localized: "仅未来集", bundle: .module, comment: "Monitor future")
+        case .missing: return String(localized: "缺失集", bundle: .module, comment: "Monitor missing")
+        case .none: return String(localized: "不监控", bundle: .module, comment: "Monitor none")
         }
     }
 }

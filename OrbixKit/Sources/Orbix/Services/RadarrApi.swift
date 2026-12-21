@@ -29,11 +29,11 @@ actor RadarrApi {
 
         var errorDescription: String? {
             switch self {
-            case .notConfigured: return String(localized: "未配置 Radarr 服务器", comment: "Radarr not configured")
-            case .unauthorized: return String(localized: "API Key 无效", comment: "Invalid API key")
-            case .noDefaults: return String(localized: "请先选择有效的质量配置和电影目录", comment: "Missing quality profile or root folder")
+            case .notConfigured: return String(localized: "未配置 Radarr 服务器", bundle: .module, comment: "Radarr not configured")
+            case .unauthorized: return String(localized: "API Key 无效", bundle: .module, comment: "Invalid API key")
+            case .noDefaults: return String(localized: "请先选择有效的质量配置和电影目录", bundle: .module, comment: "Missing quality profile or root folder")
             case .http(let code): return "HTTP \(code)"
-            case .connectionLost: return String(localized: "与 Radarr 的连接中断，自动重试后仍失败。索引器可能响应过慢，请稍后再试。", comment: "Radarr connection lost after retry")
+            case .connectionLost: return String(localized: "与 Radarr 的连接中断，自动重试后仍失败。索引器可能响应过慢，请稍后再试。", bundle: .module, comment: "Radarr connection lost after retry")
             }
         }
     }

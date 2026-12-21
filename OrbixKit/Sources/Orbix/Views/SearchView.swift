@@ -34,12 +34,12 @@ struct SearchView: View {
                         ContentUnavailableView.search(text: query)
                     case .error(let message):
                         ContentUnavailableView {
-                            Label(String(localized: "搜索失败", comment: "Search failed"),
+                            Label(String(localized: "搜索失败", bundle: .module, comment: "Search failed"),
                                   systemImage: "exclamationmark.triangle")
                         } description: {
                             Text(message)
                         } actions: {
-                            Button(String(localized: "重试", comment: "Retry")) { debounceSearch(immediate: true) }
+                            Button(String(localized: "重试", bundle: .module, comment: "Retry")) { debounceSearch(immediate: true) }
                                 .buttonStyle(.borderedProminent)
                         }
                     }
@@ -58,18 +58,18 @@ struct SearchView: View {
                         } label: {
                             Image(systemName: showingBookmarks ? "heart.fill" : "heart")
                         }
-                        .accessibilityLabel(String(localized: "只看收藏", comment: "Bookmarks only"))
+                        .accessibilityLabel(String(localized: "只看收藏", bundle: .module, comment: "Bookmarks only"))
                         NavigationLink { ProwlarrSettingsView() } label: {
                             Image(systemName: "gearshape")
                         }
-                        .accessibilityLabel(String(localized: "Prowlarr 设置", comment: "Prowlarr settings"))
+                        .accessibilityLabel(String(localized: "Prowlarr 设置", bundle: .module, comment: "Prowlarr settings"))
                     }
                 }
             }
             .searchable(
                 text: $query,
                 placement: .navigationBarDrawer(displayMode: .always),
-                prompt: Text(String(localized: "种子名称", comment: "Torrent name"))
+                prompt: Text(String(localized: "种子名称", bundle: .module, comment: "Torrent name"))
             )
             .onChange(of: query) { _, _ in debounceSearch() }
             .onChange(of: category) { _, _ in
@@ -88,21 +88,21 @@ struct SearchView: View {
                 }
             }
             .toast(isPresented: $showAddedToast, type: .success,
-                   message: String(localized: "已添加到下载队列", comment: "Added to download queue"))
+                   message: String(localized: "已添加到下载队列", bundle: .module, comment: "Added to download queue"))
             .toast(isPresented: $showAddFailedToast, type: .error,
-                   message: String(localized: "添加失败", comment: "Add failed"))
+                   message: String(localized: "添加失败", bundle: .module, comment: "Add failed"))
         }
     }
 
     private var notConfiguredView: some View {
         ContentUnavailableView {
-            Label(String(localized: "先连接 Prowlarr", comment: "Connect Prowlarr first"),
+            Label(String(localized: "先连接 Prowlarr", bundle: .module, comment: "Connect Prowlarr first"),
                   systemImage: "magnifyingglass.circle")
         } description: {
-            Text(String(localized: "填写 Prowlarr 地址和 API Key，即可通过它已配置的全部索引器搜索种子，结果可直接添加到 qBittorrent。",
+            Text(String(localized: "填写 Prowlarr 地址和 API Key，即可通过它已配置的全部索引器搜索种子，结果可直接添加到 qBittorrent。", bundle: .module,
                         comment: "Prowlarr not configured hint"))
         } actions: {
-            NavigationLink(String(localized: "配置 Prowlarr", comment: "Configure Prowlarr")) {
+            NavigationLink(String(localized: "配置 Prowlarr", bundle: .module, comment: "Configure Prowlarr")) {
                 ProwlarrSettingsView()
             }
             .buttonStyle(.borderedProminent)
@@ -110,7 +110,7 @@ struct SearchView: View {
     }
 
     private var categoryPicker: some View {
-        Picker(String(localized: "分类", comment: "Category"), selection: $category) {
+        Picker(String(localized: "分类", bundle: .module, comment: "Category"), selection: $category) {
             ForEach(ProwlarrSearchCategory.allCases) { Text($0.title).tag($0) }
         }
         .pickerStyle(.segmented)
@@ -123,10 +123,10 @@ struct SearchView: View {
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
                 ContentUnavailableView {
-                    Label(String(localized: "搜索种子", comment: "Search torrents"),
+                    Label(String(localized: "搜索种子", bundle: .module, comment: "Search torrents"),
                           systemImage: "magnifyingglass")
                 } description: {
-                    Text(String(localized: "输入名称，通过 Prowlarr 的索引器搜索；结果按做种数排序。",
+                    Text(String(localized: "输入名称，通过 Prowlarr 的索引器搜索；结果按做种数排序。", bundle: .module,
                                 comment: "Prowlarr search hint"))
                 }
                 .listRowBackground(Color.clear)
@@ -143,7 +143,7 @@ struct SearchView: View {
                     .listRowInsets(EdgeInsets())
                 HStack(spacing: 10) {
                     ProgressView()
-                    Text(String(localized: "正在通过索引器搜索，可能需要几十秒…",
+                    Text(String(localized: "正在通过索引器搜索，可能需要几十秒…", bundle: .module,
                                 comment: "Searching indexers"))
                         .foregroundStyle(.secondary)
                 }
@@ -352,17 +352,17 @@ private struct ProwlarrReleaseSheet: View {
                     Text(release.title)
                         .font(.headline)
                     if let size = release.size, size > 0 {
-                        LabeledContent(String(localized: "大小", comment: "Size"), value: formatBytes(size))
+                        LabeledContent(String(localized: "大小", bundle: .module, comment: "Size"), value: formatBytes(size))
                     }
                     if let seeders = release.seeders {
-                        LabeledContent(String(localized: "做种 / 下载", comment: "Seeders / leechers"),
+                        LabeledContent(String(localized: "做种 / 下载", bundle: .module, comment: "Seeders / leechers"),
                                        value: "\(seeders) / \(release.leechers ?? 0)")
                     }
                     if let indexer = release.indexer, !indexer.isEmpty {
-                        LabeledContent(String(localized: "索引器", comment: "Indexer"), value: indexer)
+                        LabeledContent(String(localized: "索引器", bundle: .module, comment: "Indexer"), value: indexer)
                     }
                     if let date = release.publishDateValue {
-                        LabeledContent(String(localized: "发布日期", comment: "Publish date"),
+                        LabeledContent(String(localized: "发布日期", bundle: .module, comment: "Publish date"),
                                        value: date.formatted(date: .abbreviated, time: .omitted))
                     }
                     if let infoHash = release.infoHash, !infoHash.isEmpty {
@@ -397,7 +397,7 @@ private struct ProwlarrReleaseSheet: View {
                 }
             }
             .listStyle(.insetGrouped)
-            .navigationTitle(String(localized: "种子详情", comment: "Torrent detail"))
+            .navigationTitle(String(localized: "种子详情", bundle: .module, comment: "Torrent detail"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -413,9 +413,9 @@ private struct ProwlarrReleaseSheet: View {
             }
         }
         .toast(isPresented: $showAddedToast, type: .success,
-               message: String(localized: "已添加到下载队列", comment: "Added to download queue"))
+               message: String(localized: "已添加到下载队列", bundle: .module, comment: "Added to download queue"))
         .toast(isPresented: $showAddFailedToast, type: .error,
-               message: String(localized: "添加失败", comment: "Add failed"))
+               message: String(localized: "添加失败", bundle: .module, comment: "Add failed"))
     }
 
     private func addToQueue() {

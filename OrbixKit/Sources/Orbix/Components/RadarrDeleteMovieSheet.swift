@@ -13,35 +13,35 @@ struct RadarrDeleteMovieSheet: View {
             Form {
                 Section {
                     Text(title).font(.headline)
-                    Toggle("同时删除视频文件和电影目录", isOn: $deleteFiles)
+                    Toggle(String(localized: "同时删除视频文件和电影目录", bundle: .module, comment: "Also delete video files and movie folder"), isOn: $deleteFiles)
                     Text(deleteFiles
-                         ? "视频文件将从服务器删除，Emby / Infuse 将无法继续播放这些文件。"
-                         : "仅从 Radarr 移除记录，服务器上的视频文件会保留。")
+                         ? String(localized: "视频文件将从服务器删除，Emby / Infuse 将无法继续播放这些文件。", bundle: .module, comment: "Delete files warning")
+                         : String(localized: "仅从 Radarr 移除记录，服务器上的视频文件会保留。", bundle: .module, comment: "Remove record only hint"))
                         .font(.footnote).foregroundStyle(deleteFiles ? Color.red : Color.secondary)
                 }
                 Section {
-                    Toggle("防止导入列表重新添加", isOn: $addImportExclusion)
-                    Text("只影响 Radarr 导入列表。qBittorrent 的种子任务需要在种子列表中单独管理。")
+                    Toggle(String(localized: "防止导入列表重新添加", bundle: .module, comment: "Prevent re-adding from import lists"), isOn: $addImportExclusion)
+                    Text(String(localized: "只影响 Radarr 导入列表。qBittorrent 的种子任务需要在种子列表中单独管理。", bundle: .module, comment: "Import exclusion hint"))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle("移除电影")
+            .navigationTitle(String(localized: "移除电影", bundle: .module, comment: "Remove movie"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }
+                    Button(String(localized: "取消", bundle: .module, comment: "Cancel")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("移除", role: .destructive) {
+                    Button(String(localized: "移除", bundle: .module, comment: "Remove"), role: .destructive) {
                         if deleteFiles { confirmFileDeletion = true } else { finish() }
                     }
                 }
             }
-            .alert("确认删除服务器上的视频？", isPresented: $confirmFileDeletion) {
-                Button("取消", role: .cancel) {}
-                Button("删除记录和视频文件", role: .destructive) { finish() }
+            .alert(Text(String(localized: "确认删除服务器上的视频？", bundle: .module, comment: "Confirm deleting video on server")), isPresented: $confirmFileDeletion) {
+                Button(String(localized: "取消", bundle: .module, comment: "Cancel"), role: .cancel) {}
+                Button(String(localized: "删除记录和视频文件", bundle: .module, comment: "Delete record and video files"), role: .destructive) { finish() }
             } message: {
-                Text("将删除《" + title + "》的电影目录和视频文件。此操作无法通过 Orbix 撤销。")
+                Text(String(format: String(localized: "将删除《%@》的电影目录和视频文件。此操作无法通过 Orbix 撤销。", bundle: .module, comment: "Delete movie files message"), title))
             }
         }
     }

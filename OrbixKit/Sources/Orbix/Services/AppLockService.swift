@@ -11,9 +11,9 @@ enum AppLockGrace: Int, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .immediate: return String(localized: "立即", comment: "Lock immediately")
-        case .oneMinute: return String(localized: "1 分钟", comment: "Lock after 1 minute")
-        case .fiveMinutes: return String(localized: "5 分钟", comment: "Lock after 5 minutes")
+        case .immediate: return String(localized: "立即", bundle: .module, comment: "Lock immediately")
+        case .oneMinute: return String(localized: "1 分钟", bundle: .module, comment: "Lock after 1 minute")
+        case .fiveMinutes: return String(localized: "5 分钟", bundle: .module, comment: "Lock after 5 minutes")
         }
     }
 
@@ -194,7 +194,7 @@ private struct LockScreen: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(OrbixStrings.lockUnlockReason)
 
-                Text(String(localized: "轻点以验证身份", comment: "Tap to verify identity"))
+                Text(String(localized: "轻点以验证身份", bundle: .module, comment: "Tap to verify identity"))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }

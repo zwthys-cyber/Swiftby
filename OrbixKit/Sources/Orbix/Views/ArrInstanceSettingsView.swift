@@ -63,15 +63,15 @@ struct ArrInstanceSettingsView: View {
             VStack(alignment: .leading, spacing: 0) {
                 instanceCard
 
-                sectionHeader(String(localized: "连接", comment: "Connection"))
+                sectionHeader(String(localized: "连接", bundle: .module, comment: "Connection"))
                 card {
-                    labeledRow(String(localized: "名称", comment: "Name")) {
+                    labeledRow(String(localized: "名称", bundle: .module, comment: "Name")) {
                         TextField(service.displayName, text: $config.name)
                             .multilineTextAlignment(.trailing)
                             .autocorrectionDisabled()
                     }
                     divider
-                    labeledRow(String(localized: "地址", comment: "Address")) {
+                    labeledRow(String(localized: "地址", bundle: .module, comment: "Address")) {
                         TextField(urlPlaceholder, text: $config.url)
                             .multilineTextAlignment(.trailing)
                             .keyboardType(.URL)
@@ -79,8 +79,8 @@ struct ArrInstanceSettingsView: View {
                             .autocorrectionDisabled()
                     }
                     divider
-                    labeledRow(String(localized: "备用地址", comment: "Backup address")) {
-                        TextField(String(localized: "可选，如外网域名", comment: "Optional backup address"),
+                    labeledRow(String(localized: "备用地址", bundle: .module, comment: "Backup address")) {
+                        TextField(String(localized: "可选，如外网域名", bundle: .module, comment: "Optional backup address"),
                                   text: $config.backupURL)
                             .multilineTextAlignment(.trailing)
                             .keyboardType(.URL)
@@ -88,10 +88,10 @@ struct ArrInstanceSettingsView: View {
                             .autocorrectionDisabled()
                     }
                 }
-                footer(String(format: String(localized: "直接粘贴完整地址即可，支持反向代理路径；只填 IP 时自动补 http 和 %d 端口。填了备用地址后，主地址连不上时会自动切换（内网/外网各填一个）。",
+                footer(String(format: String(localized: "直接粘贴完整地址即可，支持反向代理路径；只填 IP 时自动补 http 和 %d 端口。填了备用地址后，主地址连不上时会自动切换（内网/外网各填一个）。", bundle: .module,
                                              comment: "Arr URL hint"), service.defaultPort))
                 if usesInsecureHTTP {
-                    Label(String(localized: "当前使用 HTTP 明文连接，API Key 会以明文传输；仅建议在可信的局域网内使用，外网请用 HTTPS。",
+                    Label(String(localized: "当前使用 HTTP 明文连接，API Key 会以明文传输；仅建议在可信的局域网内使用，外网请用 HTTPS。", bundle: .module,
                                  comment: "Insecure HTTP warning"),
                           systemImage: "exclamationmark.triangle.fill")
                         .font(.footnote)
@@ -100,7 +100,7 @@ struct ArrInstanceSettingsView: View {
                         .padding(.leading, 4)
                 }
                 if normalizedBackupURL == nil {
-                    Label(String(localized: "备用地址格式不正确，请粘贴完整 URL 或留空。",
+                    Label(String(localized: "备用地址格式不正确，请粘贴完整 URL 或留空。", bundle: .module,
                                  comment: "Invalid backup address"),
                           systemImage: "xmark.circle.fill")
                         .font(.footnote)
@@ -109,15 +109,15 @@ struct ArrInstanceSettingsView: View {
                         .padding(.leading, 4)
                 }
 
-                sectionHeader(String(localized: "认证", comment: "Authentication"))
+                sectionHeader(String(localized: "认证", bundle: .module, comment: "Authentication"))
                 card {
                     labeledRow("API Key") {
                         Group {
                             if showKey {
-                                TextField(String(localized: "粘贴 API Key", comment: "Paste API key"),
+                                TextField(String(localized: "粘贴 API Key", bundle: .module, comment: "Paste API key"),
                                           text: $config.apiKey)
                             } else {
-                                SecureField(String(localized: "粘贴 API Key", comment: "Paste API key"),
+                                SecureField(String(localized: "粘贴 API Key", bundle: .module, comment: "Paste API key"),
                                             text: $config.apiKey)
                             }
                         }
@@ -132,10 +132,10 @@ struct ArrInstanceSettingsView: View {
                                 .foregroundStyle(.secondary)
                         }
                         .accessibilityLabel(showKey
-                            ? String(localized: "隐藏 API Key", comment: "Hide API key")
-                            : String(localized: "显示 API Key", comment: "Show API key"))
+                            ? String(localized: "隐藏 API Key", bundle: .module, comment: "Hide API key")
+                            : String(localized: "显示 API Key", bundle: .module, comment: "Show API key"))
 
-                        Button(String(localized: "粘贴", comment: "Paste")) {
+                        Button(String(localized: "粘贴", bundle: .module, comment: "Paste")) {
                             if let pasted = UIPasteboard.general.string {
                                 config.apiKey = pasted.trimmingCharacters(in: .whitespacesAndNewlines)
                             }
@@ -161,8 +161,8 @@ struct ArrInstanceSettingsView: View {
                     HStack(spacing: 8) {
                         if isConnecting { ProgressView().tint(.white) }
                         Text(isConnecting
-                             ? String(localized: "正在验证连接…", comment: "Verifying connection")
-                             : String(localized: "保存并连接", comment: "Save and connect"))
+                             ? String(localized: "正在验证连接…", bundle: .module, comment: "Verifying connection")
+                             : String(localized: "保存并连接", bundle: .module, comment: "Save and connect"))
                             .fontWeight(.semibold)
                     }
                     .frame(maxWidth: .infinity)
@@ -177,7 +177,7 @@ struct ArrInstanceSettingsView: View {
                     Button(role: .destructive) {
                         showDeleteConfirm = true
                     } label: {
-                        Text(String(localized: "删除这个实例", comment: "Delete instance"))
+                        Text(String(localized: "删除这个实例", bundle: .module, comment: "Delete instance"))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
                     }
@@ -195,17 +195,17 @@ struct ArrInstanceSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .toast(isPresented: $showSavedToast, type: .success,
-               message: String(localized: "已保存并连接", comment: "Saved and connected"))
-        .confirmationDialog(String(format: String(localized: "删除这个 %@ 实例？", comment: "Delete Arr instance"),
+               message: String(localized: "已保存并连接", bundle: .module, comment: "Saved and connected"))
+        .confirmationDialog(String(format: String(localized: "删除这个 %@ 实例？", bundle: .module, comment: "Delete Arr instance"),
                                    service.displayName),
                             isPresented: $showDeleteConfirm,
                             titleVisibility: .visible) {
-            Button(String(localized: "删除", comment: "Delete"), role: .destructive) {
+            Button(String(localized: "删除", bundle: .module, comment: "Delete"), role: .destructive) {
                 deleteInstance()
             }
             Button(OrbixStrings.btnCancel, role: .cancel) {}
         } message: {
-            Text(String(format: String(localized: "只会清除本机保存的地址和 API Key，不会影响 %@ 服务器。",
+            Text(String(format: String(localized: "只会清除本机保存的地址和 API Key，不会影响 %@ 服务器。", bundle: .module,
                                        comment: "Delete instance message"), service.displayName))
         }
         .onAppear {
@@ -260,27 +260,27 @@ struct ArrInstanceSettingsView: View {
 
     private var statusLabel: String {
         switch status {
-        case .connected: return String(localized: "已连接", comment: "Connected")
-        case .checking: return String(localized: "连接中", comment: "Connecting")
-        case .failed: return String(localized: "未连接", comment: "Not connected")
-        case .notConfigured: return String(localized: "未配置", comment: "Not configured")
-        case .unknown: return String(localized: "未验证", comment: "Unverified")
+        case .connected: return String(localized: "已连接", bundle: .module, comment: "Connected")
+        case .checking: return String(localized: "连接中", bundle: .module, comment: "Connecting")
+        case .failed: return String(localized: "未连接", bundle: .module, comment: "Not connected")
+        case .notConfigured: return String(localized: "未配置", bundle: .module, comment: "Not configured")
+        case .unknown: return String(localized: "未验证", bundle: .module, comment: "Unverified")
         }
     }
 
     private var statusDetail: String {
         switch status {
         case .connected(let version):
-            return String(format: String(localized: "%@ v%@ · 刚刚连接", comment: "Connected version"),
+            return String(format: String(localized: "%@ v%@ · 刚刚连接", bundle: .module, comment: "Connected version"),
                           service.displayName, version)
         case .checking:
-            return String(localized: "正在核对连接…", comment: "Checking connection")
+            return String(localized: "正在核对连接…", bundle: .module, comment: "Checking connection")
         case .failed:
             return savedConfig.baseURL.isEmpty
-                ? String(localized: "检查地址和 API Key", comment: "Check address and key")
+                ? String(localized: "检查地址和 API Key", bundle: .module, comment: "Check address and key")
                 : savedConfig.baseURL
         case .notConfigured:
-            return String(localized: "填写地址和 API Key 后连接", comment: "Fill in to connect")
+            return String(localized: "填写地址和 API Key 后连接", bundle: .module, comment: "Fill in to connect")
         case .unknown:
             return savedConfig.baseURL.isEmpty ? service.displayName : savedConfig.baseURL
         }
@@ -398,13 +398,13 @@ struct ArrInstanceSettingsView: View {
         if let urlError = error as? URLError {
             switch urlError.code {
             case .timedOut, .cannotConnectToHost, .cannotFindHost, .networkConnectionLost, .notConnectedToInternet:
-                return String(localized: "连不上服务器，请检查地址、端口和网络。", comment: "Cannot reach server")
+                return String(localized: "连不上服务器，请检查地址、端口和网络。", bundle: .module, comment: "Cannot reach server")
             case .secureConnectionFailed, .serverCertificateUntrusted,
                  .serverCertificateHasBadDate, .serverCertificateHasUnknownRoot,
                  .serverCertificateNotYetValid:
-                return String(localized: "HTTPS 证书有问题，请检查证书或改用 http 地址。", comment: "TLS certificate problem")
+                return String(localized: "HTTPS 证书有问题，请检查证书或改用 http 地址。", bundle: .module, comment: "TLS certificate problem")
             case .badURL, .unsupportedURL:
-                return String(localized: "地址格式不正确，请粘贴完整 URL。", comment: "Bad URL")
+                return String(localized: "地址格式不正确，请粘贴完整 URL。", bundle: .module, comment: "Bad URL")
             default:
                 break
             }
@@ -420,7 +420,7 @@ struct ProwlarrSettingsView: View {
             systemImage: "magnifyingglass.circle.fill",
             gradientColors: [.purple, .indigo],
             urlPlaceholder: "http://192.168.1.10:9696",
-            apiKeyHint: String(localized: "在 Prowlarr 网页端「设置 → 通用 → 安全」中查看；搜索会复用 Prowlarr 里已配置的全部索引器。",
+            apiKeyHint: String(localized: "在 Prowlarr 网页端「设置 → 通用 → 安全」中查看；搜索会复用 Prowlarr 里已配置的全部索引器。", bundle: .module,
                                comment: "Where to find Prowlarr API key")
         ) { config in
             try await ProwlarrApi.shared.systemStatus(config: config)

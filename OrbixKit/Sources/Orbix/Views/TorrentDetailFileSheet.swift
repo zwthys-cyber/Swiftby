@@ -22,8 +22,8 @@ struct TorrentDetailFileSheet: View {
                                 }
                             }
                             .accessibilityLabel(selectedFileIndices.contains(index)
-                                ? String(localized: "取消选择文件", comment: "Deselect file")
-                                : String(localized: "选择文件", comment: "Select file"))
+                                ? String(localized: "取消选择文件", bundle: .module, comment: "Deselect file")
+                                : String(localized: "选择文件", bundle: .module, comment: "Select file"))
                             .accessibilityAddTraits(.isButton)
 
                         VStack(alignment: .leading, spacing: 4) {

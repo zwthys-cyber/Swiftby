@@ -55,7 +55,7 @@ enum CompletionNotificationStore {
     static func notificationBody(names: [String]) -> String? {
         guard let first = names.first else { return nil }
         if names.count == 1 { return first }
-        return String(format: String(localized: "%@ 等 %d 个下载已完成", comment: "Multiple downloads completed"),
+        return String(format: String(localized: "%@ 等 %d 个下载已完成", bundle: .module, comment: "Multiple downloads completed"),
                       first, names.count)
     }
 }
@@ -159,7 +159,7 @@ enum CompletionChecker {
         guard settings.authorizationStatus == .authorized
                 || settings.authorizationStatus == .provisional else { return }
         let content = UNMutableNotificationContent()
-        content.title = String(localized: "下载完成", comment: "Download completed")
+        content.title = String(localized: "下载完成", bundle: .module, comment: "Download completed")
         content.body = body
         content.sound = .default
         let request = UNNotificationRequest(identifier: UUID().uuidString,

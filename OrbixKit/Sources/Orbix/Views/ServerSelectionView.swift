@@ -70,8 +70,8 @@ struct ServerSelectionView: View {
                 connect(server)
             })
         }
-        .alert("连接失败", isPresented: Binding(get: { connectionError != nil }, set: { if !$0 { connectionError = nil } })) {
-            Button("好", role: .cancel) { connectionError = nil }
+        .alert(String(localized: "连接失败", bundle: .module, comment: "Connection failed"), isPresented: Binding(get: { connectionError != nil }, set: { if !$0 { connectionError = nil } })) {
+            Button(String(localized: "好", bundle: .module, comment: "OK"), role: .cancel) { connectionError = nil }
         } message: { Text(connectionError ?? "") }
         .connectingDialog(isPresented: $isConnecting)
     }

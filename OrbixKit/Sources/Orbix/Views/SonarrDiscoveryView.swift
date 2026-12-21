@@ -7,7 +7,7 @@ struct SonarrSettingsView: View {
             systemImage: "tv.fill",
             gradientColors: [.blue, .cyan],
             urlPlaceholder: "http://192.168.1.10:8989",
-            apiKeyHint: String(localized: "在 Sonarr 网页端「设置 → 通用 → 安全」中查看。尚未安装 Sonarr 时可先跳过，剧集功能在配置后可用。",
+            apiKeyHint: String(localized: "在 Sonarr 网页端「设置 → 通用 → 安全」中查看。尚未安装 Sonarr 时可先跳过，剧集功能在配置后可用。", bundle: .module,
                                comment: "Where to find Sonarr API key")
         ) { config in
             try await SonarrApi.shared.systemStatus(config: config)
@@ -29,35 +29,35 @@ struct SonarrDiscoveryView: View {
         Group {
             if !isConfigured {
                 ContentUnavailableView {
-                    Label(String(localized: "先连接 Sonarr", comment: "Connect Sonarr first"),
+                    Label(String(localized: "先连接 Sonarr", bundle: .module, comment: "Connect Sonarr first"),
                           systemImage: "tv")
                 } description: {
-                    Text(String(localized: "填写 Sonarr 地址和 API Key，即可搜索剧集、添加监控并抓取单集或整季资源。尚未安装 Sonarr 时，电影功能不受影响。",
+                    Text(String(localized: "填写 Sonarr 地址和 API Key，即可搜索剧集、添加监控并抓取单集或整季资源。尚未安装 Sonarr 时，电影功能不受影响。", bundle: .module,
                                 comment: "Sonarr not configured hint"))
                 } actions: {
-                    NavigationLink(String(localized: "配置 Sonarr", comment: "Configure Sonarr")) {
+                    NavigationLink(String(localized: "配置 Sonarr", bundle: .module, comment: "Configure Sonarr")) {
                         SonarrSettingsView()
                     }
                     .buttonStyle(.borderedProminent)
                 }
             } else if isLoading && results.isEmpty {
-                ProgressView(String(localized: "正在搜索剧集…", comment: "Searching series"))
+                ProgressView(String(localized: "正在搜索剧集…", bundle: .module, comment: "Searching series"))
             } else if let errorMessage, results.isEmpty {
                 ContentUnavailableView {
-                    Label(String(localized: "搜索失败", comment: "Search failed"),
+                    Label(String(localized: "搜索失败", bundle: .module, comment: "Search failed"),
                           systemImage: "exclamationmark.triangle")
                 } description: {
                     Text(errorMessage)
                 } actions: {
-                    Button(String(localized: "重试", comment: "Retry")) { debounceSearch() }
+                    Button(String(localized: "重试", bundle: .module, comment: "Retry")) { debounceSearch() }
                         .buttonStyle(.borderedProminent)
                 }
             } else if query.trimmingCharacters(in: .whitespaces).isEmpty {
                 ContentUnavailableView {
-                    Label(String(localized: "搜索剧集", comment: "Search series"),
+                    Label(String(localized: "搜索剧集", bundle: .module, comment: "Search series"),
                           systemImage: "tv")
                 } description: {
-                    Text(String(localized: "输入剧名，通过 Sonarr 搜索并添加监控。",
+                    Text(String(localized: "输入剧名，通过 Sonarr 搜索并添加监控。", bundle: .module,
                                 comment: "Sonarr search hint"))
                 }
             } else if results.isEmpty && !isLoading {
@@ -83,7 +83,7 @@ struct SonarrDiscoveryView: View {
         .searchable(
             text: $query,
             placement: .navigationBarDrawer(displayMode: .always),
-            prompt: Text(String(localized: "剧集名称", comment: "Series name"))
+            prompt: Text(String(localized: "剧集名称", bundle: .module, comment: "Series name"))
         )
         .onChange(of: query) { _, _ in debounceSearch() }
         .onAppear { isConfigured = ArrInstanceConfig.load(.sonarr).isConfigured }
@@ -142,13 +142,13 @@ private struct SonarrSeriesRow: View {
                     if !series.statusLabel.isEmpty { Text(series.statusLabel) }
                     if let network = series.network, !network.isEmpty { Text(network).lineLimit(1) }
                     if let rating = series.ratings?.value, rating > 0 {
-                        Text(String(format: "%.1f 分", rating)).foregroundStyle(.orange)
+                        Text(String(format: String(localized: "%.1f 分", bundle: .module, comment: "Rating"), rating)).foregroundStyle(.orange)
                     }
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 if series.isInLibrary {
-                    Text(String(localized: "已在 Sonarr", comment: "Already in Sonarr"))
+                    Text(String(localized: "已在 Sonarr", bundle: .module, comment: "Already in Sonarr"))
                         .font(.caption2.weight(.semibold))
                         .padding(.horizontal, 7).padding(.vertical, 3)
                         .background(Color.blue.opacity(0.14), in: Capsule())
@@ -175,12 +175,12 @@ struct SonarrQueueView: View {
         Group {
             if !isConfigured {
                 ContentUnavailableView {
-                    Label(String(localized: "未配置 Sonarr", comment: "Sonarr not configured"),
+                    Label(String(localized: "未配置 Sonarr", bundle: .module, comment: "Sonarr not configured"),
                           systemImage: "tv")
                 } description: {
-                    Text(String(localized: "请先在设置中连接 Sonarr。", comment: "Configure Sonarr first"))
+                    Text(String(localized: "请先在设置中连接 Sonarr。", bundle: .module, comment: "Configure Sonarr first"))
                 } actions: {
-                    NavigationLink(String(localized: "配置 Sonarr", comment: "Configure Sonarr")) {
+                    NavigationLink(String(localized: "配置 Sonarr", bundle: .module, comment: "Configure Sonarr")) {
                         SonarrSettingsView()
                     }
                     .buttonStyle(.borderedProminent)
@@ -198,19 +198,19 @@ struct SonarrQueueView: View {
                             if isLoading {
                                 HStack(spacing: 10) {
                                     ProgressView()
-                                    Text(String(localized: "正在加载队列…", comment: "Loading queue"))
+                                    Text(String(localized: "正在加载队列…", bundle: .module, comment: "Loading queue"))
                                         .foregroundStyle(.secondary)
                                 }
                             } else {
                                 ContentUnavailableView {
-                                    Label(String(localized: "队列为空", comment: "Queue is empty"),
+                                    Label(String(localized: "队列为空", bundle: .module, comment: "Queue is empty"),
                                           systemImage: "tray")
                                 }
                                 .listRowBackground(Color.clear)
                             }
                         }
                     } else {
-                        Section(String(format: String(localized: "%d 个任务", comment: "N tasks"), records.count)) {
+                        Section(String(format: String(localized: "%d 个任务", bundle: .module, comment: "N tasks"), records.count)) {
                             ForEach(records) { record in
                                 VStack(alignment: .leading, spacing: 6) {
                                     Text(record.displayTitle)
@@ -241,7 +241,7 @@ struct SonarrQueueView: View {
                 .refreshable { await load() }
             }
         }
-        .navigationTitle(String(localized: "Sonarr 队列", comment: "Sonarr queue"))
+        .navigationTitle(String(localized: "Sonarr 队列", bundle: .module, comment: "Sonarr queue"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
     }

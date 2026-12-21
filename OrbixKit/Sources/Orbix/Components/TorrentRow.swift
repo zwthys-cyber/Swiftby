@@ -51,7 +51,7 @@ struct TorrentRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(torrent.name)
         .accessibilityValue(torrent.secondaryInfoLine)
-        .accessibilityHint(String(localized: "Double-tap to view details"))
+        .accessibilityHint(String(localized: "Double-tap to view details", bundle: .module))
     }
 
     private var metadataLine: some View {
@@ -99,7 +99,7 @@ struct TorrentRow: View {
             }
 
             if torrent.isCompleted && torrent.ratio > 0 {
-                Text(String(format: String(localized: "比例 %.2f", comment: "Ratio"), torrent.ratio))
+                Text(String(format: String(localized: "比例 %.2f", bundle: .module, comment: "Ratio"), torrent.ratio))
                     .monospacedDigit()
             }
         }
@@ -114,7 +114,7 @@ struct TorrentRow: View {
                 HStack(spacing: 3) {
                     Image(systemName: "plus.circle")
                         .font(.system(size: 9, weight: .medium))
-                    Text(String(format: String(localized: "添加于 %@", comment: "Added at"), relativeTime(from: torrent.addedOn)))
+                    Text(String(format: String(localized: "添加于 %@", bundle: .module, comment: "Added at"), relativeTime(from: torrent.addedOn)))
                 }
             }
 
@@ -122,7 +122,7 @@ struct TorrentRow: View {
                 HStack(spacing: 3) {
                     Image(systemName: "checkmark.circle")
                         .font(.system(size: 9, weight: .medium))
-                    Text(String(format: String(localized: "完成于 %@", comment: "Completed at"), relativeTime(from: torrent.completionOn)))
+                    Text(String(format: String(localized: "完成于 %@", bundle: .module, comment: "Completed at"), relativeTime(from: torrent.completionOn)))
                 }
             }
 

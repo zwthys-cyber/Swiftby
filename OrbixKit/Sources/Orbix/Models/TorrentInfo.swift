@@ -280,21 +280,21 @@ enum TorrentStatus: String {
         switch self {
         case .downloading: OrbixStrings.statsDownloading
         case .uploading: OrbixStrings.statsSeeding
-        case .stalledDL: String(localized: "等待下载", comment: "Waiting to download")
-        case .stalledUP: String(localized: "做种中 (等待)", comment: "Seeding (waiting)")
+        case .stalledDL: String(localized: "等待下载", bundle: .module, comment: "Waiting to download")
+        case .stalledUP: String(localized: "做种中 (等待)", bundle: .module, comment: "Seeding (waiting)")
         case .pausedDL, .stoppedDL: OrbixStrings.statsPaused
-        case .pausedUP, .stoppedUP: String(localized: "已完成", comment: "Completed")
-        case .queuedDL: String(localized: "排队下载", comment: "Queued download")
-        case .queuedUP: String(localized: "排队做种", comment: "Queued upload")
-        case .checkingDL, .checkingUP, .checkingResumeData: String(localized: "校验中", comment: "Checking")
-        case .moving: String(localized: "移动中", comment: "Moving")
-        case .forcedUP: String(localized: "强制做种", comment: "Forced upload")
-        case .forcedDL: String(localized: "强制下载", comment: "Forced download")
-        case .allocating: String(localized: "分配空间", comment: "Allocating space")
+        case .pausedUP, .stoppedUP: String(localized: "已完成", bundle: .module, comment: "Completed")
+        case .queuedDL: String(localized: "排队下载", bundle: .module, comment: "Queued download")
+        case .queuedUP: String(localized: "排队做种", bundle: .module, comment: "Queued upload")
+        case .checkingDL, .checkingUP, .checkingResumeData: String(localized: "校验中", bundle: .module, comment: "Checking")
+        case .moving: String(localized: "移动中", bundle: .module, comment: "Moving")
+        case .forcedUP: String(localized: "强制做种", bundle: .module, comment: "Forced upload")
+        case .forcedDL: String(localized: "强制下载", bundle: .module, comment: "Forced download")
+        case .allocating: String(localized: "分配空间", bundle: .module, comment: "Allocating space")
         case .error: OrbixStrings.statsError
-        case .missingFiles: String(localized: "文件丢失", comment: "Missing files")
-        case .metaDL: String(localized: "获取元数据", comment: "Fetching metadata")
-        case .unknown: String(localized: "未知", comment: "Unknown")
+        case .missingFiles: String(localized: "文件丢失", bundle: .module, comment: "Missing files")
+        case .metaDL: String(localized: "获取元数据", bundle: .module, comment: "Fetching metadata")
+        case .unknown: String(localized: "未知", bundle: .module, comment: "Unknown")
         }
     }
 
@@ -511,12 +511,12 @@ struct TorrentTracker: Codable, Identifiable {
 
     var statusText: String {
         switch status {
-        case 0: return String(localized: "已禁用", comment: "Disabled")
-        case 1: return String(localized: "未联系", comment: "Not contacted")
-        case 2: return String(localized: "工作中", comment: "Working")
-        case 3: return String(localized: "更新中", comment: "Updating")
-        case 4: return String(localized: "工作中", comment: "Working")
-        default: return msg.isEmpty ? String(localized: "未知", comment: "Unknown") : msg
+        case 0: return String(localized: "已禁用", bundle: .module, comment: "Disabled")
+        case 1: return String(localized: "未联系", bundle: .module, comment: "Not contacted")
+        case 2: return String(localized: "工作中", bundle: .module, comment: "Working")
+        case 3: return String(localized: "更新中", bundle: .module, comment: "Updating")
+        case 4: return String(localized: "工作中", bundle: .module, comment: "Working")
+        default: return msg.isEmpty ? String(localized: "未知", bundle: .module, comment: "Unknown") : msg
         }
     }
 

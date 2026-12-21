@@ -3,7 +3,7 @@ import SwiftUI
 struct MovieDiscoveryView: View {
     private enum MediaType: String, CaseIterable {
         case movies, series
-        var title: String { self == .movies ? "电影" : "剧集" }
+        var title: String { self == .movies ? String(localized: "电影", bundle: .module, comment: "Movies") : String(localized: "剧集", bundle: .module, comment: "TV shows") }
     }
 
     @State private var mediaType: MediaType = .movies
@@ -27,35 +27,35 @@ struct MovieDiscoveryView: View {
                     SonarrDiscoveryView()
                 } else if !isConfigured {
                     ContentUnavailableView {
-                        Label("先连接 Radarr", systemImage: "film.stack")
+                        Label(String(localized: "先连接 Radarr", bundle: .module, comment: "Connect Radarr first"), systemImage: "film.stack")
                     } description: {
-                        Text("填写现有 Radarr 地址和 API Key，即可浏览热门电影，无需额外申请电影数据 Key。")
+                        Text(String(localized: "填写现有 Radarr 地址和 API Key，即可浏览热门电影，无需额外申请电影数据 Key。", bundle: .module, comment: "Discovery not configured hint"))
                     } actions: {
-                        NavigationLink("配置 Radarr") { RadarrSettingsView() }
+                        NavigationLink(String(localized: "配置 Radarr", bundle: .module, comment: "Configure Radarr")) { RadarrSettingsView() }
                             .buttonStyle(.borderedProminent)
                     }
                 } else if isLoading && movies.isEmpty {
-                    ProgressView("正在加载热门电影…")
+                    ProgressView(String(localized: "正在加载热门电影…", bundle: .module, comment: "Loading popular movies"))
                 } else if let errorMessage, movies.isEmpty {
-                    unavailableContent(title: "暂时无法加载榜单", message: errorMessage, retry: true)
+                    unavailableContent(title: String(localized: "暂时无法加载榜单", bundle: .module, comment: "Could not load list"), message: errorMessage, retry: true)
                 } else if movies.isEmpty {
-                    unavailableContent(title: "暂无榜单内容", message: "当前榜单暂未返回电影，可下拉刷新或切换榜单。", retry: false)
+                    unavailableContent(title: String(localized: "暂无榜单内容", bundle: .module, comment: "No list content"), message: String(localized: "当前榜单暂未返回电影，可下拉刷新或切换榜单。", bundle: .module, comment: "Empty list hint"), retry: false)
                 } else {
                     movieGrid
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .task(id: category) { await load() }
-            .navigationTitle("发现")
+            .navigationTitle(String(localized: "发现", bundle: .module, comment: "Discover"))
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     if mediaType == .movies {
                         NavigationLink { RadarrSettingsView() } label: {
-                            Image(systemName: "gearshape").accessibilityLabel(String(localized: "Radarr 设置", comment: "Radarr settings"))
+                            Image(systemName: "gearshape").accessibilityLabel(String(localized: "Radarr 设置", bundle: .module, comment: "Radarr settings"))
                         }
                     } else {
                         NavigationLink { SonarrSettingsView() } label: {
-                            Image(systemName: "gearshape").accessibilityLabel(String(localized: "Sonarr 设置", comment: "Sonarr settings"))
+                            Image(systemName: "gearshape").accessibilityLabel(String(localized: "Sonarr 设置", bundle: .module, comment: "Sonarr settings"))
                         }
                     }
                 }
@@ -63,22 +63,22 @@ struct MovieDiscoveryView: View {
                     if mediaType == .movies {
                         HStack(spacing: 16) {
                             NavigationLink { RadarrQueueHistoryView() } label: {
-                                Image(systemName: "list.bullet.rectangle").accessibilityLabel(String(localized: "Radarr 队列与历史", comment: "Radarr queue and history"))
+                                Image(systemName: "list.bullet.rectangle").accessibilityLabel(String(localized: "Radarr 队列与历史", bundle: .module, comment: "Radarr queue and history"))
                             }.disabled(!isConfigured)
                             NavigationLink { RadarrSearchView() } label: {
-                                Image(systemName: "magnifyingglass").accessibilityLabel(String(localized: "搜索电影", comment: "Search movies"))
+                                Image(systemName: "magnifyingglass").accessibilityLabel(String(localized: "搜索电影", bundle: .module, comment: "Search movies"))
                             }.disabled(!isConfigured)
                         }
                     } else {
                         NavigationLink { SonarrQueueView() } label: {
-                            Image(systemName: "list.bullet.rectangle").accessibilityLabel(String(localized: "Sonarr 队列", comment: "Sonarr queue"))
+                            Image(systemName: "list.bullet.rectangle").accessibilityLabel(String(localized: "Sonarr 队列", bundle: .module, comment: "Sonarr queue"))
                         }
                     }
                 }
             }
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: 0) {
-                    Picker("媒体类型", selection: $mediaType) {
+                    Picker(String(localized: "媒体类型", bundle: .module, comment: "Media type"), selection: $mediaType) {
                         ForEach(MediaType.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.segmented)
@@ -107,22 +107,24 @@ struct MovieDiscoveryView: View {
 
     private var filterBar: some View {
         VStack(spacing: 10) {
-            Picker("电影榜单", selection: $category) {
+            Picker(String(localized: "电影榜单", bundle: .module, comment: "Movie list"), selection: $category) {
                 ForEach(MovieDiscoveryCategory.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
             HStack {
                 Menu {
-                    Picker("影片类型", selection: $selectedGenre) {
+                    Picker(String(localized: "影片类型", bundle: .module, comment: "Genre"), selection: $selectedGenre) {
                         ForEach(MovieGenre.allCases) { Text($0.title).tag($0) }
                     }
                 } label: {
-                    Label("类型：" + selectedGenre.title, systemImage: "line.3.horizontal.decrease")
+                    Label(String(format: String(localized: "类型：%@", bundle: .module, comment: "Genre filter"), selectedGenre.title), systemImage: "line.3.horizontal.decrease")
                         .font(.subheadline.weight(.medium))
                 }
                 Spacer()
                 if isLoading { ProgressView().controlSize(.small) }
-                Text(selectedGenre == .all ? "\(movies.count) 部" : "\(filteredMovies.count) / \(movies.count) 部")
+                Text(selectedGenre == .all
+                        ? String(format: String(localized: "%d 部", bundle: .module, comment: "Movie count"), movies.count)
+                        : String(format: String(localized: "%d / %d 部", bundle: .module, comment: "Filtered movie count"), filteredMovies.count, movies.count))
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -136,16 +138,16 @@ struct MovieDiscoveryView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text(category.title).font(.title3.bold())
                 if let errorMessage {
-                    Text("刷新失败，保留当前榜单：" + errorMessage)
+                    Text(String(format: String(localized: "刷新失败，保留当前榜单：%@", bundle: .module, comment: "Refresh failed"), errorMessage))
                         .font(.footnote).foregroundStyle(.orange)
                 }
                 if filteredMovies.isEmpty {
                     ContentUnavailableView {
-                        Label("该类型暂无电影", systemImage: "film")
+                        Label(String(localized: "该类型暂无电影", bundle: .module, comment: "No movies in genre"), systemImage: "film")
                     } description: {
-                        Text("当前榜单中没有“" + selectedGenre.title + "”类型的电影，可下拉刷新、切换榜单或查看全部类型。")
+                        Text(String(format: String(localized: "当前榜单中没有“%@”类型的电影，可下拉刷新、切换榜单或查看全部类型。", bundle: .module, comment: "No movies of genre hint"), selectedGenre.title))
                     } actions: {
-                        Button("查看全部类型") { selectedGenre = .all }
+                        Button(String(localized: "查看全部类型", bundle: .module, comment: "View all genres")) { selectedGenre = .all }
                     }
                     .frame(minHeight: 320)
                 } else {
@@ -160,11 +162,11 @@ struct MovieDiscoveryView: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(movie.title)
-                            .accessibilityHint("查看电影详情和下载资源")
+                            .accessibilityHint(Text(String(localized: "查看电影详情和下载资源", bundle: .module, comment: "View movie details and releases")))
                         }
                     }
                 }
-                Text("榜单由 Radarr 提供，来源为 TMDB。浏览不会自动添加或下载电影。")
+                Text(String(localized: "榜单由 Radarr 提供，来源为 TMDB。浏览不会自动添加或下载电影。", bundle: .module, comment: "Discovery footer"))
                     .font(.caption).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.vertical, 12)
@@ -185,7 +187,7 @@ struct MovieDiscoveryView: View {
                 Text(message)
             } actions: {
                 if retry {
-                    Button("重试") { Task { await load(force: true) } }
+                    Button(String(localized: "重试", bundle: .module, comment: "Retry")) { Task { await load(force: true) } }
                         .buttonStyle(.borderedProminent)
                 }
             }
@@ -238,7 +240,7 @@ private struct DiscoveryMovieCard: View {
             .aspectRatio(2.0 / 3.0, contentMode: .fit)
             .overlay(alignment: .topLeading) {
                 if movie.isInLibrary {
-                    Text(movie.hasFile == true ? "已入库" : "已在 Radarr")
+                    Text(movie.hasFile == true ? String(localized: "已入库", bundle: .module, comment: "In library") : String(localized: "已在 Radarr", bundle: .module, comment: "In Radarr"))
                         .font(.caption2.weight(.semibold))
                         .padding(.horizontal, 8).padding(.vertical, 5)
                         .background(.regularMaterial, in: Capsule())
@@ -251,12 +253,12 @@ private struct DiscoveryMovieCard: View {
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 8) {
-                Text(movie.year > 0 ? String(movie.year) : "年份待定")
+                Text(movie.year > 0 ? String(movie.year) : String(localized: "年份待定", bundle: .module, comment: "Year TBD"))
                 Spacer(minLength: 0)
                 if let rating = movie.ratingValue, rating > 0 {
-                    Text(String(format: "%.1f 分", rating)).foregroundStyle(.orange)
+                    Text(String(format: String(localized: "%.1f 分", bundle: .module, comment: "Rating"), rating)).foregroundStyle(.orange)
                 } else {
-                    Text("暂无评分")
+                    Text(String(localized: "暂无评分", bundle: .module, comment: "No rating"))
                 }
             }
             .font(.caption)

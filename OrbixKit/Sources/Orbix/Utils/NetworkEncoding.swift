@@ -45,10 +45,10 @@ enum TorrentAddResponse {
             let failed = (json["failure_count"] as? Int) ?? (json["failed_count"] as? Int) ?? 0
             let success = (json["success_count"] as? Int) ?? (json["added_count"] as? Int) ?? 0
             let pending = (json["pending_count"] as? Int) ?? 0
-            if failed > 0 { throw ApiError.networkError("添加失败：\(failed) 个资源被下载器拒绝") }
+            if failed > 0 { throw ApiError.networkError(String(format: String(localized: "添加失败：%d 个资源被下载器拒绝", bundle: .module, comment: "Add failed rejected"), failed)) }
             if success > 0 { return }
-            if pending > 0 { throw ApiError.networkError("下载器仍在解析资源，尚未确认添加成功，请稍后刷新任务列表") }
+            if pending > 0 { throw ApiError.networkError(String(localized: "下载器仍在解析资源，尚未确认添加成功，请稍后刷新任务列表", bundle: .module, comment: "Download client still parsing")) }
         }
-        throw ApiError.networkError("下载器未确认添加成功，请检查资源链接或种子文件")
+        throw ApiError.networkError(String(localized: "下载器未确认添加成功，请检查资源链接或种子文件", bundle: .module, comment: "Download client did not confirm"))
     }
 }

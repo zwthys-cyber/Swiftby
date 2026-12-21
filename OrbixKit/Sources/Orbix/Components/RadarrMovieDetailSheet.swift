@@ -48,27 +48,27 @@ struct RadarrMovieDetailSheet: View {
                 if registeredMovieID != nil {
                     registeredConfigSection
                 } else if !movie.isInLibrary {
-                    Section("添加电影设置") {
-                        Picker("质量配置", selection: $selectedQuality) {
-                            Text("请选择").tag(0)
+                    Section(String(localized: "添加电影设置", bundle: .module, comment: "Add movie settings")) {
+                        Picker(String(localized: "质量配置", bundle: .module, comment: "Quality profile"), selection: $selectedQuality) {
+                            Text(String(localized: "请选择", bundle: .module, comment: "Please select")).tag(0)
                             ForEach(qualityProfiles) { Text($0.name).tag($0.id) }
                         }
                         .disabled(isSearchingReleases || registeredMovieID != nil)
-                        Picker("电影目录", selection: $selectedFolder) {
-                            Text("请选择").tag("")
+                        Picker(String(localized: "电影目录", bundle: .module, comment: "Movie folder"), selection: $selectedFolder) {
+                            Text(String(localized: "请选择", bundle: .module, comment: "Please select")).tag("")
                             ForEach(rootFolders) { Text($0.path).tag($0.path) }
                         }
                         .disabled(isSearchingReleases || registeredMovieID != nil)
-                        Toggle("监控后续画质升级", isOn: $monitorMovie)
+                        Toggle(String(localized: "监控后续画质升级", bundle: .module, comment: "Monitor for quality upgrades"), isOn: $monitorMovie)
                             .disabled(isSearchingReleases || registeredMovieID != nil)
-                        Text("已在 Radarr 中的电影保留原有质量配置和目录。")
+                        Text(String(localized: "已在 Radarr 中的电影保留原有质量配置和目录。", bundle: .module, comment: "Existing movie settings hint"))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 releasesSection
 
                 if let overview = movie.overview, !overview.isEmpty {
-                    Section(String(localized: "简介", comment: "Overview")) {
+                    Section(String(localized: "简介", bundle: .module, comment: "Overview")) {
                         Text(overview)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
@@ -80,7 +80,7 @@ struct RadarrMovieDetailSheet: View {
                 if removableMovieID != nil {
                     Section {
                         Button(role: .destructive) { showDeleteMovie = true } label: {
-                            Label(isDeletingMovie ? "正在移除电影…" : "从 Radarr 移除电影", systemImage: "trash")
+                            Label(isDeletingMovie ? String(localized: "正在移除电影…", bundle: .module, comment: "Removing movie") : String(localized: "从 Radarr 移除电影", bundle: .module, comment: "Remove from Radarr"), systemImage: "trash")
                         }
                         .disabled(isDeletingMovie || isSearchingReleases)
                     }
@@ -107,19 +107,19 @@ struct RadarrMovieDetailSheet: View {
                     }
                 }
         )
-        .accessibilityAction(named: Text("返回电影列表")) { dismiss() }
-        .alert("该资源被 Radarr 拒绝", isPresented: $showRejectionConfirmation) {
-            Button("取消", role: .cancel) { pendingRelease = nil }
-            Button("确认尝试下载") {
+        .accessibilityAction(named: Text(String(localized: "返回电影列表", bundle: .module, comment: "Back to movie list"))) { dismiss() }
+        .alert(Text(String(localized: "该资源被 Radarr 拒绝", bundle: .module, comment: "Release rejected by Radarr")), isPresented: $showRejectionConfirmation) {
+            Button(String(localized: "取消", bundle: .module, comment: "Cancel"), role: .cancel) { pendingRelease = nil }
+            Button(String(localized: "确认尝试下载", bundle: .module, comment: "Try download anyway")) {
                 if let release = pendingRelease { addToQueue(release) }
                 pendingRelease = nil
             }
         } message: {
-            Text(pendingRelease?.rejectionReason ?? "请先确认片名、年份、画质和做种数。")
+            Text(pendingRelease?.rejectionReason ?? String(localized: "请先确认片名、年份、画质和做种数。", bundle: .module, comment: "Confirm release hint"))
         }
-        .toast(isPresented: $showConfigSavedToast, type: .success, message: String(localized: "配置已保存", comment: "Configuration saved"))
-        .toast(isPresented: $showAddedToast, type: .success, message: String(localized: "已添加到下载队列", comment: "Added to download queue"))
-        .toast(isPresented: $showErrorToast, type: .error, message: errorMessage ?? String(localized: "操作失败", comment: "Operation failed"))
+        .toast(isPresented: $showConfigSavedToast, type: .success, message: String(localized: "配置已保存", bundle: .module, comment: "Configuration saved"))
+        .toast(isPresented: $showAddedToast, type: .success, message: String(localized: "已添加到下载队列", bundle: .module, comment: "Added to download queue"))
+        .toast(isPresented: $showErrorToast, type: .error, message: errorMessage ?? String(localized: "操作失败", bundle: .module, comment: "Operation failed"))
     }
 
     // MARK: - Cover
@@ -164,7 +164,7 @@ struct RadarrMovieDetailSheet: View {
                         Label(String(format: "%.1f", rating), systemImage: "star.fill")
                     }
                     if let runtime = movie.runtime, runtime > 0 {
-                        Label("\(runtime) 分钟", systemImage: "clock")
+                        Label(String(format: String(localized: "%d 分钟", bundle: .module, comment: "Runtime minutes"), runtime), systemImage: "clock")
                     }
                 }
                 .font(.footnote)
@@ -187,20 +187,20 @@ struct RadarrMovieDetailSheet: View {
     }
 
     private var registeredConfigSection: some View {
-        Section("电影配置") {
-            Picker("质量配置", selection: $selectedQuality) {
-                Text("请选择").tag(0)
+        Section(String(localized: "电影配置", bundle: .module, comment: "Movie settings")) {
+            Picker(String(localized: "质量配置", bundle: .module, comment: "Quality profile"), selection: $selectedQuality) {
+                Text(String(localized: "请选择", bundle: .module, comment: "Please select")).tag(0)
                 ForEach(qualityProfiles) { Text($0.name).tag($0.id) }
             }
             .disabled(isSavingConfig)
-            Toggle("监控后续画质升级", isOn: $monitorMovie)
+            Toggle(String(localized: "监控后续画质升级", bundle: .module, comment: "Monitor for quality upgrades"), isOn: $monitorMovie)
                 .disabled(isSavingConfig)
             if configChanged {
                 Button {
                     saveConfig()
                 } label: {
                     HStack {
-                        Label("保存配置", systemImage: "checkmark.circle.fill")
+                        Label(String(localized: "保存配置", bundle: .module, comment: "Save settings"), systemImage: "checkmark.circle.fill")
                             .fontWeight(.semibold)
                         Spacer()
                         if isSavingConfig { ProgressView().controlSize(.small) }
@@ -208,7 +208,7 @@ struct RadarrMovieDetailSheet: View {
                 }
                 .disabled(isSavingConfig || selectedQuality == 0)
             }
-            Text("修改质量配置后，Radarr 会按新配置判断是否需要升级已入库文件；关闭监控后不再自动升级。")
+            Text(String(localized: "修改质量配置后，Radarr 会按新配置判断是否需要升级已入库文件；关闭监控后不再自动升级。", bundle: .module, comment: "Quality profile change hint"))
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -251,16 +251,16 @@ struct RadarrMovieDetailSheet: View {
             if let releases {
                 if releases.isEmpty {
                     ContentUnavailableView {
-                        Label(String(localized: "未找到可下载资源", comment: "No releases found"), systemImage: "magnifyingglass")
+                        Label(String(localized: "未找到可下载资源", bundle: .module, comment: "No releases found"), systemImage: "magnifyingglass")
                     } description: {
-                        Text(String(localized: "本次搜索未返回可用资源，可稍后重新搜索。", comment: "No releases description"))
+                        Text(String(localized: "本次搜索未返回可用资源，可稍后重新搜索。", bundle: .module, comment: "No releases description"))
                     }
                 } else {
                     ForEach(releases) { release in
                         releaseRow(release)
                     }
                 }
-                Button("重新搜索资源") {
+                Button(String(localized: "重新搜索资源", bundle: .module, comment: "Search releases again")) {
                     self.releases = nil
                     searchReleases()
                 }
@@ -282,11 +282,11 @@ struct RadarrMovieDetailSheet: View {
 
                 if isSearchingReleases {
                     HStack {
-                        Text("已等待 \(elapsedSearchSeconds) 秒 · 最多等待 90 秒")
+                        Text(String(format: String(localized: "已等待 %d 秒 · 最多等待 90 秒", bundle: .module, comment: "Search elapsed"), elapsedSearchSeconds))
                             .font(.caption).foregroundStyle(.secondary)
                         Spacer()
-                        Button("取消等待", role: .cancel) {
-                            stopWaiting(message: "已停止转圈并转入后台等待，结果返回后会自动显示；您可以继续浏览或返回。", keepResultUpdates: true)
+                        Button(String(localized: "取消等待", bundle: .module, comment: "Stop waiting"), role: .cancel) {
+                            stopWaiting(message: String(localized: "已停止转圈并转入后台等待，结果返回后会自动显示；您可以继续浏览或返回。", bundle: .module, comment: "Background search hint"), keepResultUpdates: true)
                         }
                         .buttonStyle(.borderless)
                     }
@@ -304,8 +304,8 @@ struct RadarrMovieDetailSheet: View {
         } footer: {
             if releases == nil {
                 Text(isSearchingReleases
-                     ? "正在等待索引器返回；同一电影的进行中查询会复用，不会反复发起搜索。"
-                     : String(localized: "通过 Radarr 搜索并下载，完成后由 Radarr 自动导入电影目录", comment: "Release search footer"))
+                     ? String(localized: "正在等待索引器返回；同一电影的进行中查询会复用，不会反复发起搜索。", bundle: .module, comment: "Waiting for indexers hint")
+                     : String(localized: "通过 Radarr 搜索并下载，完成后由 Radarr 自动导入电影目录", bundle: .module, comment: "Release search footer"))
             }
         }
     }
@@ -379,7 +379,7 @@ struct RadarrMovieDetailSheet: View {
                 Text(String(movie.tmdbId)).monospacedDigit()
             }
             if let studio = movie.studio, !studio.isEmpty {
-                LabeledContent(String(localized: "制片", comment: "Studio"), value: studio)
+                LabeledContent(String(localized: "制片", bundle: .module, comment: "Studio"), value: studio)
             }
         }
     }
@@ -415,10 +415,10 @@ struct RadarrMovieDetailSheet: View {
     private var isBackgroundSearching: Bool { releaseSearchToken != nil && !isSearchingReleases }
 
     private var resourceSearchButtonTitle: String {
-        if isLoadingDefaults { return "正在读取电影配置…" }
+        if isLoadingDefaults { return String(localized: "正在读取电影配置…", bundle: .module, comment: "Loading movie settings") }
         if isSearchingReleases { return searchPhase.title }
-        if isBackgroundSearching { return "后台检索中，结果将自动显示…" }
-        return "搜索下载资源"
+        if isBackgroundSearching { return String(localized: "后台检索中，结果将自动显示…", bundle: .module, comment: "Searching in background") }
+        return String(localized: "搜索下载资源", bundle: .module, comment: "Find releases")
     }
 
     // MARK: - Search Releases
@@ -507,7 +507,7 @@ struct RadarrMovieDetailSheet: View {
                 if elapsed >= 90 { break }
             }
             guard releaseSearchToken == token else { return }
-            stopWaiting(message: "等待已超过 90 秒，已停止转圈。Radarr 仍可能在后台检索，结果返回后会自动显示，无需再次点击搜索。", keepResultUpdates: true)
+            stopWaiting(message: String(localized: "等待已超过 90 秒，已停止转圈。Radarr 仍可能在后台检索，结果返回后会自动显示，无需再次点击搜索。", bundle: .module, comment: "Search timeout hint"), keepResultUpdates: true)
         }
     }
 
@@ -571,8 +571,8 @@ struct RadarrMovieDetailSheet: View {
 
         var errorDescription: String? {
             switch self {
-            case .qbitRejected: return String(localized: "qBittorrent 拒绝了该资源", comment: "qBittorrent rejected")
-            case .noUsableLink: return String(localized: "该资源没有可用的下载链接", comment: "No usable link")
+            case .qbitRejected: return String(localized: "qBittorrent 拒绝了该资源", bundle: .module, comment: "qBittorrent rejected")
+            case .noUsableLink: return String(localized: "该资源没有可用的下载链接", bundle: .module, comment: "No usable link")
             }
         }
     }

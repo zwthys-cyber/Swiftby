@@ -100,19 +100,19 @@ struct LibraryMatchSection: View {
             Section("Jellyfin") {
                 switch state {
                 case .loading:
-                    HStack { ProgressView(); Text("正在核对片库…") }
+                    HStack { ProgressView(); Text(String(localized: "正在核对片库…", bundle: .module, comment: "Checking library")) }
                 case .found(let id):
                     Button {
                         dismiss()
                         library.open(id)
-                    } label: { Label("已入库 · 前往播放", systemImage: "play.circle.fill") }
+                    } label: { Label(String(localized: "已入库 · 前往播放", bundle: .module, comment: "In library, play"), systemImage: "play.circle.fill") }
                 case .missing, .failed:
                     if case .failed = state {
-                        Text("片库查询失败，请检查 Jellyfin 连接。")
+                        Text(String(localized: "片库查询失败，请检查 Jellyfin 连接。", bundle: .module, comment: "Library check failed"))
                     } else {
-                        Text("尚未匹配到影片，入库后可重新检查。")
+                        Text(String(localized: "尚未匹配到影片，入库后可重新检查。", bundle: .module, comment: "Movie not matched yet"))
                     }
-                    Button("重新检查") { attempt += 1 }
+                    Button(String(localized: "重新检查", bundle: .module, comment: "Check again")) { attempt += 1 }
                 }
             }
             .task(id: attempt) {
@@ -144,19 +144,19 @@ struct SeriesLibraryMatchSection: View {
             Section("Jellyfin") {
                 switch state {
                 case .loading:
-                    HStack { ProgressView(); Text("正在核对片库…") }
+                    HStack { ProgressView(); Text(String(localized: "正在核对片库…", bundle: .module, comment: "Checking library")) }
                 case .found(let id):
                     Button {
                         dismiss()
                         library.open(id)
-                    } label: { Label("已入库 · 前往播放", systemImage: "play.circle.fill") }
+                    } label: { Label(String(localized: "已入库 · 前往播放", bundle: .module, comment: "In library, play"), systemImage: "play.circle.fill") }
                 case .missing, .failed:
                     if case .failed = state {
-                        Text("片库查询失败，请检查 Jellyfin 连接。")
+                        Text(String(localized: "片库查询失败，请检查 Jellyfin 连接。", bundle: .module, comment: "Library check failed"))
                     } else {
-                        Text("尚未匹配到剧集，入库后可重新检查。")
+                        Text(String(localized: "尚未匹配到剧集，入库后可重新检查。", bundle: .module, comment: "Series not matched yet"))
                     }
-                    Button("重新检查") { attempt += 1 }
+                    Button(String(localized: "重新检查", bundle: .module, comment: "Check again")) { attempt += 1 }
                 }
             }
             .task(id: attempt) {

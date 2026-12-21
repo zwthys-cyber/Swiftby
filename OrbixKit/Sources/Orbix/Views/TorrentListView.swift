@@ -85,7 +85,7 @@ struct TorrentListView: View {
             .searchable(
                 text: $searchText,
                 placement: .navigationBarDrawer(displayMode: .always),
-                prompt: Text(String(localized: "搜索任务名称", comment: "Search torrent name"))
+                prompt: Text(String(localized: "搜索任务名称", bundle: .module, comment: "Search torrent name"))
             )
             .toolbar { toolbarContent }
             .onAppear { refresh() }
@@ -231,7 +231,7 @@ struct TorrentListView: View {
             ("seeding", OrbixStrings.statsSeeding, []),
             ("paused", OrbixStrings.statsPaused, []),
             ("completed", OrbixStrings.filterCompleted, []),
-            ("other", String(localized: "其他", comment: "Other"), [])
+            ("other", String(localized: "其他", bundle: .module, comment: "Other"), [])
         ]
         for t in list {
             let badge = t.statusBadge
@@ -270,7 +270,7 @@ struct TorrentListView: View {
             EmptyStateView(
                 icon: filter == .all ? "tray" : "line.3.horizontal.decrease.circle",
                 title: filter == .all ? OrbixStrings.msgNoTorrents : OrbixStrings.msgNoMatchingTorrents,
-                subtitle: filter == .all ? String(localized: "点击右上角 + 添加新任务", comment: "") : String(localized: "尝试切换到其他过滤条件", comment: ""),
+                subtitle: filter == .all ? String(localized: "点击右上角 + 添加新任务", bundle: .module, comment: "") : String(localized: "尝试切换到其他过滤条件", bundle: .module, comment: ""),
                 actionTitle: filter == .all ? OrbixStrings.navAddTorrent : nil,
                 action: filter == .all ? { showAddTorrent = true } : nil
             )
@@ -656,7 +656,7 @@ struct TorrentListView: View {
                 await MainActor.run {
                     self.isLoading = false
                     self.lastRefreshDate = Date()
-                    let message = String(format: String(localized: "获取种子列表失败: %@", comment: "Failed to fetch torrent list: error"), error.localizedDescription)
+                    let message = String(format: String(localized: "获取种子列表失败: %@", bundle: .module, comment: "Failed to fetch torrent list: error"), error.localizedDescription)
                     // 同一错误只弹一次，避免每轮轮询重复 toast
                     if message != self.lastErrorMessage {
                         self.lastErrorMessage = message

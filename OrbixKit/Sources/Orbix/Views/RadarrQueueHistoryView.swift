@@ -13,8 +13,8 @@ struct RadarrQueueHistoryView: View {
         case queue, history
         var title: String {
             switch self {
-            case .queue: return String(localized: "队列", comment: "Queue")
-            case .history: return String(localized: "历史", comment: "History")
+            case .queue: return String(localized: "队列", bundle: .module, comment: "Queue")
+            case .history: return String(localized: "历史", bundle: .module, comment: "History")
             }
         }
     }
@@ -23,12 +23,12 @@ struct RadarrQueueHistoryView: View {
         Group {
             if !isConfigured {
                 ContentUnavailableView {
-                    Label(String(localized: "未配置 Radarr", comment: "Radarr not configured"),
+                    Label(String(localized: "未配置 Radarr", bundle: .module, comment: "Radarr not configured"),
                           systemImage: "film.stack")
                 } description: {
-                    Text(String(localized: "请先在设置中连接 Radarr。", comment: "Configure Radarr first"))
+                    Text(String(localized: "请先在设置中连接 Radarr。", bundle: .module, comment: "Configure Radarr first"))
                 } actions: {
-                    NavigationLink(String(localized: "配置 Radarr", comment: "Configure Radarr")) {
+                    NavigationLink(String(localized: "配置 Radarr", bundle: .module, comment: "Configure Radarr")) {
                         RadarrSettingsView()
                     }
                     .buttonStyle(.borderedProminent)
@@ -36,7 +36,7 @@ struct RadarrQueueHistoryView: View {
             } else {
                 List {
                     Section {
-                        Picker(String(localized: "队列与历史", comment: "Queue and history"), selection: $segment) {
+                        Picker(String(localized: "队列与历史", bundle: .module, comment: "Queue and history"), selection: $segment) {
                             ForEach(Segment.allCases, id: \.self) { Text($0.title).tag($0) }
                         }
                         .pickerStyle(.segmented)
@@ -61,7 +61,7 @@ struct RadarrQueueHistoryView: View {
                 .refreshable { await load() }
             }
         }
-        .navigationTitle(String(localized: "Radarr 队列与历史", comment: "Radarr queue and history"))
+        .navigationTitle(String(localized: "Radarr 队列与历史", bundle: .module, comment: "Radarr queue and history"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .task(id: segment) {
@@ -82,22 +82,22 @@ struct RadarrQueueHistoryView: View {
                 if isLoading {
                     HStack(spacing: 10) {
                         ProgressView()
-                        Text(String(localized: "正在加载队列…", comment: "Loading queue"))
+                        Text(String(localized: "正在加载队列…", bundle: .module, comment: "Loading queue"))
                             .foregroundStyle(.secondary)
                     }
                 } else {
                     ContentUnavailableView {
-                        Label(String(localized: "队列为空", comment: "Queue is empty"),
+                        Label(String(localized: "队列为空", bundle: .module, comment: "Queue is empty"),
                               systemImage: "tray")
                     } description: {
-                        Text(String(localized: "Radarr 当前没有正在下载或等待导入的电影。",
+                        Text(String(localized: "Radarr 当前没有正在下载或等待导入的电影。", bundle: .module,
                                     comment: "Queue empty hint"))
                     }
                     .listRowBackground(Color.clear)
                 }
             }
         } else {
-            Section(String(format: String(localized: "%d 个任务", comment: "N tasks"), queue.count)) {
+            Section(String(format: String(localized: "%d 个任务", bundle: .module, comment: "N tasks"), queue.count)) {
                 ForEach(queue) { record in
                     VStack(alignment: .leading, spacing: 6) {
                         Text(record.displayTitle)
@@ -140,12 +140,12 @@ struct RadarrQueueHistoryView: View {
                 if isLoading {
                     HStack(spacing: 10) {
                         ProgressView()
-                        Text(String(localized: "正在加载历史…", comment: "Loading history"))
+                        Text(String(localized: "正在加载历史…", bundle: .module, comment: "Loading history"))
                             .foregroundStyle(.secondary)
                     }
                 } else {
                     ContentUnavailableView {
-                        Label(String(localized: "暂无历史", comment: "No history"),
+                        Label(String(localized: "暂无历史", bundle: .module, comment: "No history"),
                               systemImage: "clock.arrow.circlepath")
                     }
                     .listRowBackground(Color.clear)
@@ -212,10 +212,10 @@ struct RadarrQueueHistoryView: View {
         let parts = text.split(separator: ":").compactMap { Int($0) }
         guard parts.count == 3 else { return raw }
         let (h, m, s) = (parts[0], parts[1], parts[2])
-        if days > 0 { return String(format: String(localized: "约 %d 天 %d 小时", comment: "Time left days"), days, h) }
-        if h > 0 { return String(format: String(localized: "约 %d 小时 %d 分", comment: "Time left hours"), h, m) }
-        if m > 0 { return String(format: String(localized: "约 %d 分钟", comment: "Time left minutes"), m) }
-        return String(format: String(localized: "约 %d 秒", comment: "Time left seconds"), s)
+        if days > 0 { return String(format: String(localized: "约 %d 天 %d 小时", bundle: .module, comment: "Time left days"), days, h) }
+        if h > 0 { return String(format: String(localized: "约 %d 小时 %d 分", bundle: .module, comment: "Time left hours"), h, m) }
+        if m > 0 { return String(format: String(localized: "约 %d 分钟", bundle: .module, comment: "Time left minutes"), m) }
+        return String(format: String(localized: "约 %d 秒", bundle: .module, comment: "Time left seconds"), s)
     }
 
     private static func eventIcon(_ eventType: String?) -> String {

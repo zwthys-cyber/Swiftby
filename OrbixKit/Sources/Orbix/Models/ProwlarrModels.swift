@@ -10,9 +10,9 @@ enum ProwlarrSearchCategory: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .all: return String(localized: "全部", comment: "All categories")
-        case .movies: return String(localized: "电影", comment: "Movies")
-        case .tv: return String(localized: "剧集", comment: "TV shows")
+        case .all: return String(localized: "全部", bundle: .module, comment: "All categories")
+        case .movies: return String(localized: "电影", bundle: .module, comment: "Movies")
+        case .tv: return String(localized: "剧集", bundle: .module, comment: "TV shows")
         }
     }
 

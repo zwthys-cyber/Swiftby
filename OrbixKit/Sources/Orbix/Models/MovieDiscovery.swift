@@ -5,10 +5,10 @@ enum MovieDiscoveryCategory: String, CaseIterable, Identifiable, Hashable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .all: return "综合推荐"
-        case .trending: return "近期热门"
-        case .popular: return "热门榜"
-        case .recommended: return "猜你喜欢"
+        case .all: return String(localized: "综合推荐", bundle: .module, comment: "Recommended")
+        case .trending: return String(localized: "近期热门", bundle: .module, comment: "Trending")
+        case .popular: return String(localized: "热门榜", bundle: .module, comment: "Popular")
+        case .recommended: return String(localized: "猜你喜欢", bundle: .module, comment: "For You")
         }
     }
 }

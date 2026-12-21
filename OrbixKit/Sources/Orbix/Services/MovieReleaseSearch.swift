@@ -8,8 +8,8 @@ enum MovieReleaseSearch {
         case registering, searching
         var title: String {
             switch self {
-            case .registering: return "正在登记电影到 Radarr…"
-            case .searching: return "正在搜索下载资源…"
+            case .registering: return String(localized: "正在登记电影到 Radarr…", bundle: .module, comment: "Registering movie in Radarr")
+            case .searching: return String(localized: "正在搜索下载资源…", bundle: .module, comment: "Searching releases")
             }
         }
     }

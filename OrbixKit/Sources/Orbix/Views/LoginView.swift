@@ -64,15 +64,15 @@ struct LoginView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     instanceCard
 
-                    sectionHeader(String(localized: "连接", comment: "Connection"))
+                    sectionHeader(String(localized: "连接", bundle: .module, comment: "Connection"))
                     card {
-                        labeledRow(String(localized: "名称", comment: "Name")) {
-                            TextField(String(localized: "可选", comment: "Optional"), text: $name)
+                        labeledRow(String(localized: "名称", bundle: .module, comment: "Name")) {
+                            TextField(String(localized: "可选", bundle: .module, comment: "Optional"), text: $name)
                                 .multilineTextAlignment(.trailing)
                                 .autocorrectionDisabled()
                         }
                         divider
-                        labeledRow(String(localized: "地址", comment: "Address")) {
+                        labeledRow(String(localized: "地址", bundle: .module, comment: "Address")) {
                             TextField("http://192.168.1.10:8080", text: $url)
                                 .multilineTextAlignment(.trailing)
                                 .keyboardType(.URL)
@@ -80,8 +80,8 @@ struct LoginView: View {
                                 .autocorrectionDisabled()
                         }
                         divider
-                        labeledRow(String(localized: "备用地址", comment: "Backup address")) {
-                            TextField(String(localized: "可选，如外网域名", comment: "Optional backup address"),
+                        labeledRow(String(localized: "备用地址", bundle: .module, comment: "Backup address")) {
+                            TextField(String(localized: "可选，如外网域名", bundle: .module, comment: "Optional backup address"),
                                       text: $backupURL)
                                 .multilineTextAlignment(.trailing)
                                 .keyboardType(.URL)
@@ -89,10 +89,10 @@ struct LoginView: View {
                                 .autocorrectionDisabled()
                         }
                     }
-                    footer(String(localized: "直接粘贴 qBittorrent Web UI 的完整地址即可，支持反向代理路径；只填 IP 时自动补 http 和 8080 端口。填了备用地址后，主地址连不上时会自动切换（内网/外网各填一个）。",
+                    footer(String(localized: "直接粘贴 qBittorrent Web UI 的完整地址即可，支持反向代理路径；只填 IP 时自动补 http 和 8080 端口。填了备用地址后，主地址连不上时会自动切换（内网/外网各填一个）。", bundle: .module,
                                   comment: "qBittorrent URL hint"))
                     if usesInsecureHTTP {
-                        Label(String(localized: "当前使用 HTTP 明文连接，账号密码会以明文传输；仅建议在可信的局域网内使用，外网请用 HTTPS。",
+                        Label(String(localized: "当前使用 HTTP 明文连接，账号密码会以明文传输；仅建议在可信的局域网内使用，外网请用 HTTPS。", bundle: .module,
                                      comment: "Insecure HTTP warning"),
                               systemImage: "exclamationmark.triangle.fill")
                             .font(.footnote)
@@ -101,7 +101,7 @@ struct LoginView: View {
                             .padding(.leading, 4)
                     }
                     if normalizedBackupURL == nil {
-                        Label(String(localized: "备用地址格式不正确，请粘贴完整 URL 或留空。",
+                        Label(String(localized: "备用地址格式不正确，请粘贴完整 URL 或留空。", bundle: .module,
                                      comment: "Invalid backup address"),
                               systemImage: "xmark.circle.fill")
                             .font(.footnote)
@@ -110,22 +110,22 @@ struct LoginView: View {
                             .padding(.leading, 4)
                     }
 
-                    sectionHeader(String(localized: "认证", comment: "Authentication"))
+                    sectionHeader(String(localized: "认证", bundle: .module, comment: "Authentication"))
                     card {
-                        labeledRow(String(localized: "用户名", comment: "Username")) {
+                        labeledRow(String(localized: "用户名", bundle: .module, comment: "Username")) {
                             TextField("admin", text: $username)
                                 .multilineTextAlignment(.trailing)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                         }
                         divider
-                        labeledRow(String(localized: "密码", comment: "Password")) {
+                        labeledRow(String(localized: "密码", bundle: .module, comment: "Password")) {
                             Group {
                                 if showPassword {
-                                    TextField(String(localized: "Web UI 密码", comment: "Web UI password"),
+                                    TextField(String(localized: "Web UI 密码", bundle: .module, comment: "Web UI password"),
                                               text: $password)
                                 } else {
-                                    SecureField(String(localized: "Web UI 密码", comment: "Web UI password"),
+                                    SecureField(String(localized: "Web UI 密码", bundle: .module, comment: "Web UI password"),
                                                 text: $password)
                                 }
                             }
@@ -140,10 +140,10 @@ struct LoginView: View {
                                     .foregroundStyle(.secondary)
                             }
                             .accessibilityLabel(showPassword
-                                ? String(localized: "隐藏密码", comment: "Hide password")
-                                : String(localized: "显示密码", comment: "Show password"))
+                                ? String(localized: "隐藏密码", bundle: .module, comment: "Hide password")
+                                : String(localized: "显示密码", bundle: .module, comment: "Show password"))
 
-                            Button(String(localized: "粘贴", comment: "Paste")) {
+                            Button(String(localized: "粘贴", bundle: .module, comment: "Paste")) {
                                 if let pasted = UIPasteboard.general.string {
                                     password = pasted.trimmingCharacters(in: .whitespacesAndNewlines)
                                 }
@@ -155,7 +155,7 @@ struct LoginView: View {
                         }
                     }
 
-                    sectionHeader(String(localized: "高级", comment: "Advanced"))
+                    sectionHeader(String(localized: "高级", bundle: .module, comment: "Advanced"))
                     card {
                         DisclosureGroup(isExpanded: $showAdvanced) {
                             VStack(alignment: .leading, spacing: 8) {
@@ -165,7 +165,7 @@ struct LoginView: View {
                                         .foregroundStyle(.secondary)
                                         .textSelection(.enabled)
                                 } else {
-                                    Text(String(localized: "填写地址后，这里会显示实际连接的完整 URL。",
+                                    Text(String(localized: "填写地址后，这里会显示实际连接的完整 URL。", bundle: .module,
                                                 comment: "URL preview placeholder"))
                                         .font(.subheadline)
                                         .foregroundStyle(.secondary)
@@ -177,7 +177,7 @@ struct LoginView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.top, 8)
                         } label: {
-                            Text(String(localized: "连接详情", comment: "Connection details"))
+                            Text(String(localized: "连接详情", bundle: .module, comment: "Connection details"))
                                 .foregroundStyle(.primary)
                         }
                         .padding(.horizontal, 16)
@@ -200,8 +200,8 @@ struct LoginView: View {
                                     .tint(.white)
                             }
                             Text(isConnecting
-                                 ? String(localized: "正在验证连接…", comment: "Verifying connection")
-                                 : String(localized: "保存并连接", comment: "Save and connect"))
+                                 ? String(localized: "正在验证连接…", bundle: .module, comment: "Verifying connection")
+                                 : String(localized: "保存并连接", bundle: .module, comment: "Save and connect"))
                                 .fontWeight(.semibold)
                         }
                         .frame(maxWidth: .infinity)
@@ -270,24 +270,24 @@ struct LoginView: View {
 
     private var statusLabel: String {
         switch status {
-        case .connected: return String(localized: "已连接", comment: "Connected")
-        case .checking: return String(localized: "连接中", comment: "Connecting")
-        case .failed: return String(localized: "未连接", comment: "Not connected")
+        case .connected: return String(localized: "已连接", bundle: .module, comment: "Connected")
+        case .checking: return String(localized: "连接中", bundle: .module, comment: "Connecting")
+        case .failed: return String(localized: "未连接", bundle: .module, comment: "Not connected")
         case .unknown:
             return server == nil
-                ? String(localized: "未配置", comment: "Not configured")
-                : String(localized: "未验证", comment: "Unverified")
+                ? String(localized: "未配置", bundle: .module, comment: "Not configured")
+                : String(localized: "未验证", bundle: .module, comment: "Unverified")
         }
     }
 
     private var statusDetail: String {
         switch status {
         case .connected:
-            return String(localized: "刚刚连接", comment: "Just connected")
+            return String(localized: "刚刚连接", bundle: .module, comment: "Just connected")
         case .checking:
-            return String(localized: "正在核对连接…", comment: "Checking connection")
+            return String(localized: "正在核对连接…", bundle: .module, comment: "Checking connection")
         case .failed:
-            return String(localized: "检查地址和账号密码", comment: "Check address and credentials")
+            return String(localized: "检查地址和账号密码", bundle: .module, comment: "Check address and credentials")
         case .unknown:
             return normalizedURL ?? OrbixStrings.infoConfigHint
         }

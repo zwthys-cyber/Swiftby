@@ -31,7 +31,7 @@ struct SearchSourceMenu: View {
 
     var body: some View {
         Menu {
-            Picker(String(localized: "搜索来源", comment: "Search source"), selection: $searchMode.source) {
+            Picker(String(localized: "搜索来源", bundle: .module, comment: "Search source"), selection: $searchMode.source) {
                 ForEach(SearchSource.allCases, id: \.self) { source in
                     Label(source.displayName, systemImage: source.icon)
                         .tag(source)
@@ -40,7 +40,7 @@ struct SearchSourceMenu: View {
         } label: {
             Image(systemName: searchMode.source.icon)
         }
-        .accessibilityLabel(String(localized: "切换搜索来源", comment: "Switch search source"))
+        .accessibilityLabel(String(localized: "切换搜索来源", bundle: .module, comment: "Switch search source"))
     }
 }
 
@@ -57,11 +57,11 @@ struct MainTabView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("下载管理", selection: $selectedTab) {
-                Text("任务").tag(0)
-                Text("统计").tag(1)
-                Text("搜索").tag(2)
-                Text("设置").tag(3)
+            Picker(String(localized: "下载管理", bundle: .module, comment: "Downloads"), selection: $selectedTab) {
+                Text(String(localized: "任务", bundle: .module, comment: "Tasks")).tag(0)
+                Text(String(localized: "统计", bundle: .module, comment: "Stats")).tag(1)
+                Text(String(localized: "搜索", bundle: .module, comment: "Search")).tag(2)
+                Text(String(localized: "设置", bundle: .module, comment: "Settings")).tag(3)
             }.pickerStyle(.segmented).padding(.horizontal).padding(.vertical, 6)
             ZStack {
                 segment(0) { TorrentListView(isActive: selectedTab == 0) }

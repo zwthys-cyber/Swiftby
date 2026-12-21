@@ -265,7 +265,7 @@ struct RadarrRelease: Codable, Identifiable {
     var rejectionReason: String? {
         guard rejected == true else { return nil }
         let reasons = (rejections ?? []).map(RadarrRejectionTranslator.translate)
-        return reasons.isEmpty ? "资源不符合 Radarr 的匹配或质量要求" : reasons.joined(separator: "\n")
+        return reasons.isEmpty ? String(localized: "资源不符合 Radarr 的匹配或质量要求", bundle: .module, comment: "Release does not meet requirements") : reasons.joined(separator: "\n")
     }
 
     var qualityName: String? { quality?.quality?.name }
@@ -280,7 +280,9 @@ struct RadarrRelease: Codable, Identifiable {
 /// so the warning shown on each release is readable. Unknown reasons pass
 /// through unchanged rather than losing information.
 enum RadarrRejectionTranslator {
-    static func translate(_ reason: String) -> String {
+    static func translate(_ reason: String, locale: Locale = .current) -> String {
+        // 英文等非中文环境直接显示 Radarr 原文，不再混排中文译文
+        guard locale.language.languageCode?.identifier == "zh" else { return reason }
         let rules: [(pattern: String, template: String)] = [
             (#"^(.+) is not wanted in profile$"#, "质量配置不接受 $1"),
             (#"^([0-9.]+ GB) is too big, maximum size is ([0-9.]+ GB).*$"#, "体积 $1 超过上限 $2"),
@@ -394,13 +396,13 @@ struct RadarrQueueRecord: Decodable, Identifiable {
     var statusLabel: String {
         if let errorMessage, !errorMessage.isEmpty { return errorMessage }
         switch (trackedDownloadState ?? status ?? "").lowercased() {
-        case "downloading": return String(localized: "下载中", comment: "Downloading")
-        case "importpending", "importing": return String(localized: "导入中", comment: "Importing")
-        case "imported": return String(localized: "已导入", comment: "Imported")
-        case "failedpending", "failed": return String(localized: "下载失败", comment: "Download failed")
-        case "queued", "delay": return String(localized: "排队中", comment: "Queued")
-        case "paused": return String(localized: "已暂停", comment: "Paused")
-        case "warning": return String(localized: "需要注意", comment: "Warning")
+        case "downloading": return String(localized: "下载中", bundle: .module, comment: "Downloading")
+        case "importpending", "importing": return String(localized: "导入中", bundle: .module, comment: "Importing")
+        case "imported": return String(localized: "已导入", bundle: .module, comment: "Imported")
+        case "failedpending", "failed": return String(localized: "下载失败", bundle: .module, comment: "Download failed")
+        case "queued", "delay": return String(localized: "排队中", bundle: .module, comment: "Queued")
+        case "paused": return String(localized: "已暂停", bundle: .module, comment: "Paused")
+        case "warning": return String(localized: "需要注意", bundle: .module, comment: "Warning")
         default: return status ?? trackedDownloadState ?? ""
         }
     }
@@ -429,12 +431,12 @@ struct RadarrHistoryRecord: Decodable, Identifiable {
 
     var eventLabel: String {
         switch eventType {
-        case "grabbed": return String(localized: "已抓取", comment: "Grabbed")
-        case "downloadFolderImported": return String(localized: "已入库", comment: "Imported")
-        case "downloadFailed": return String(localized: "下载失败", comment: "Download failed")
-        case "downloadIgnored": return String(localized: "已忽略", comment: "Ignored")
-        case "movieFileDeleted": return String(localized: "文件已删除", comment: "File deleted")
-        case "movieFileRenamed": return String(localized: "文件已重命名", comment: "File renamed")
+        case "grabbed": return String(localized: "已抓取", bundle: .module, comment: "Grabbed")
+        case "downloadFolderImported": return String(localized: String(localized: "已入库", bundle: .module, comment: "In library"), comment: "Imported")
+        case "downloadFailed": return String(localized: "下载失败", bundle: .module, comment: "Download failed")
+        case "downloadIgnored": return String(localized: "已忽略", bundle: .module, comment: "Ignored")
+        case "movieFileDeleted": return String(localized: "文件已删除", bundle: .module, comment: "File deleted")
+        case "movieFileRenamed": return String(localized: "文件已重命名", bundle: .module, comment: "File renamed")
         default: return eventType ?? ""
         }
     }

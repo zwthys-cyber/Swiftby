@@ -118,9 +118,9 @@ struct ConnectResult {
 
     var isSuccess: Bool { status == .ok }
 
-    static let ok = ConnectResult(status: .ok, message: "连接成功")
-    static let authFailed = ConnectResult(status: .authFailed, message: "认证失败，请手动填写用户名和密码")
-    static let networkError = ConnectResult(status: .network, message: "网络连接失败")
+    static let ok = ConnectResult(status: .ok, message: String(localized: "连接成功", bundle: .module, comment: "Connection successful"))
+    static let authFailed = ConnectResult(status: .authFailed, message: String(localized: "认证失败，请手动填写用户名和密码", bundle: .module, comment: "Authentication failed hint"))
+    static let networkError = ConnectResult(status: .network, message: String(localized: "网络连接失败", bundle: .module, comment: "Network connection failed"))
 
     static func unknown(_ msg: String) -> ConnectResult {
         ConnectResult(status: .unknown, message: msg)

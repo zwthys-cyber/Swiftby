@@ -126,15 +126,15 @@ enum UpdateError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .noIpaUrl:
-            return String(localized: "最新版本暂无安装包，请稍后再试", comment: "No IPA in release")
+            return String(localized: "最新版本暂无安装包，请稍后再试", bundle: .module, comment: "No IPA in release")
         case .downloadFailed:
-            return String(localized: "下载失败，请检查网络后重试", comment: "Download failed")
+            return String(localized: "下载失败，请检查网络后重试", bundle: .module, comment: "Download failed")
         case .fetchFailed(let msg):
-            return String(localized: "检查更新失败：\(msg)", comment: "Update check failed")
+            return String(format: String(localized: "检查更新失败：%@", bundle: .module, comment: "Update check failed"), msg)
         case .missingChecksum:
-            return String(localized: "发布中缺少 SHA256 校验文件，已取消下载", comment: "Missing SHA256SUMS")
+            return String(localized: "发布中缺少 SHA256 校验文件，已取消下载", bundle: .module, comment: "Missing SHA256SUMS")
         case .checksumMismatch:
-            return String(localized: "安装包校验失败（SHA256 不一致），已取消安装，请重新下载", comment: "Checksum mismatch")
+            return String(localized: "安装包校验失败（SHA256 不一致），已取消安装，请重新下载", bundle: .module, comment: "Checksum mismatch")
         }
     }
 }

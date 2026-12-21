@@ -8,26 +8,26 @@ enum MovieGenre: String, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
-        case .all: return "全部类型"
-        case .action: return "动作"
-        case .adventure: return "冒险"
-        case .animation: return "动画"
-        case .comedy: return "喜剧"
-        case .crime: return "犯罪"
-        case .documentary: return "纪录片"
-        case .drama: return "剧情"
-        case .family: return "家庭"
-        case .fantasy: return "奇幻"
-        case .history: return "历史"
-        case .horror: return "恐怖"
-        case .music: return "音乐"
-        case .mystery: return "悬疑"
-        case .romance: return "爱情"
-        case .scienceFiction: return "科幻"
-        case .tvMovie: return "电视电影"
-        case .thriller: return "惊悚"
-        case .war: return "战争"
-        case .western: return "西部"
+        case .all: return String(localized: "全部类型", bundle: .module, comment: "All genres")
+        case .action: return String(localized: "动作", bundle: .module, comment: "Action")
+        case .adventure: return String(localized: "冒险", bundle: .module, comment: "Adventure")
+        case .animation: return String(localized: "动画", bundle: .module, comment: "Animation")
+        case .comedy: return String(localized: "喜剧", bundle: .module, comment: "Comedy")
+        case .crime: return String(localized: "犯罪", bundle: .module, comment: "Crime")
+        case .documentary: return String(localized: "纪录片", bundle: .module, comment: "Documentary")
+        case .drama: return String(localized: "剧情", bundle: .module, comment: "Drama")
+        case .family: return String(localized: "家庭", bundle: .module, comment: "Family")
+        case .fantasy: return String(localized: "奇幻", bundle: .module, comment: "Fantasy")
+        case .history: return String(localized: "历史", bundle: .module, comment: "History")
+        case .horror: return String(localized: "恐怖", bundle: .module, comment: "Horror")
+        case .music: return String(localized: "音乐", bundle: .module, comment: "Music")
+        case .mystery: return String(localized: "悬疑", bundle: .module, comment: "Mystery")
+        case .romance: return String(localized: "爱情", bundle: .module, comment: "Romance")
+        case .scienceFiction: return String(localized: "科幻", bundle: .module, comment: "Science Fiction")
+        case .tvMovie: return String(localized: "电视电影", bundle: .module, comment: "TV Movie")
+        case .thriller: return String(localized: "惊悚", bundle: .module, comment: "Thriller")
+        case .war: return String(localized: "战争", bundle: .module, comment: "War")
+        case .western: return String(localized: "西部", bundle: .module, comment: "Western")
         }
     }
 

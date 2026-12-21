@@ -32,11 +32,11 @@ func relativeTime(from timestamp: Int64) -> String {
     let weeks = days / 7
     let months = days / 30
     let years = days / 365
-    if years >= 1 { return String(localized: "\(years)年前") }
-    if months >= 1 { return String(localized: "\(months)个月前") }
-    if weeks >= 1 { return String(localized: "\(weeks)周前") }
-    if days >= 1 { return String(localized: "\(days)天前") }
-    if hours >= 1 { return String(localized: "\(hours)小时前") }
-    if mins >= 1 { return String(localized: "\(mins)分钟前") }
-    return String(localized: "刚刚")
+    if years >= 1 { return String(format: String(localized: "%d 年前", bundle: .module, comment: "Years ago"), years) }
+    if months >= 1 { return String(format: String(localized: "%d 个月前", bundle: .module, comment: "Months ago"), months) }
+    if weeks >= 1 { return String(format: String(localized: "%d 周前", bundle: .module, comment: "Weeks ago"), weeks) }
+    if days >= 1 { return String(format: String(localized: "%d 天前", bundle: .module, comment: "Days ago"), days) }
+    if hours >= 1 { return String(format: String(localized: "%d 小时前", bundle: .module, comment: "Hours ago"), hours) }
+    if mins >= 1 { return String(format: String(localized: "%d 分钟前", bundle: .module, comment: "Minutes ago"), mins) }
+    return String(localized: "刚刚", bundle: .module, comment: "Just now")
 }

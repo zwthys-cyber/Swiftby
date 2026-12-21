@@ -65,19 +65,19 @@ struct StatsView: View {
     // MARK: - Speed
 
     private var speedSection: some View {
-        Section(String(localized: "当前速度", comment: "Current speed")) {
+        Section(String(localized: "当前速度", bundle: .module, comment: "Current speed")) {
             statRow(icon: "arrow.down", color: .blue,
-                    label: String(localized: "下载速度", comment: "Download speed"),
+                    label: String(localized: "下载速度", bundle: .module, comment: "Download speed"),
                     value: transfer.flatMap { formatSpeed($0.dlInfoSpeed) } ?? "0 B/s")
             statRow(icon: "arrow.up", color: .green,
-                    label: String(localized: "上传速度", comment: "Upload speed"),
+                    label: String(localized: "上传速度", bundle: .module, comment: "Upload speed"),
                     value: transfer.flatMap { formatSpeed($0.upInfoSpeed) } ?? "0 B/s")
         }
     }
 
     // MARK: - Server
     private var serverSection: some View {
-        Section(String(localized: "服务器", comment: "Server")) {
+        Section(String(localized: "服务器", bundle: .module, comment: "Server")) {
             statRow(icon: "server.rack", color: .blue,
                     label: "qBittorrent",
                     value: serverVersion.isEmpty ? "—" : serverVersion)
@@ -88,15 +88,15 @@ struct StatsView: View {
     @ViewBuilder
     private var historySection: some View {
         if let s = serverState {
-            Section(String(localized: "历史统计", comment: "History stats")) {
+            Section(String(localized: "历史统计", bundle: .module, comment: "History stats")) {
                 statRow(icon: "arrow.down.circle.fill", color: .blue,
-                        label: String(localized: "总下载量", comment: "Total downloaded"),
+                        label: String(localized: "总下载量", bundle: .module, comment: "Total downloaded"),
                         value: formatBytes(s.alltimeDl))
                 statRow(icon: "arrow.up.circle.fill", color: .green,
-                        label: String(localized: "总上传量", comment: "Total uploaded"),
+                        label: String(localized: "总上传量", bundle: .module, comment: "Total uploaded"),
                         value: formatBytes(s.alltimeUl))
                 statRow(icon: "chart.line.uptrend.xyaxis", color: .orange,
-                        label: String(localized: "分享率", comment: "Ratio"),
+                        label: String(localized: "分享率", bundle: .module, comment: "Ratio"),
                         value: s.globalRatio ?? "—")
             }
         }
@@ -105,40 +105,40 @@ struct StatsView: View {
     // MARK: - Current Session
     private var sessionSection: some View {
         let t = transfer
-        return Section(String(localized: "当前会话", comment: "Current session")) {
+        return Section(String(localized: "当前会话", bundle: .module, comment: "Current session")) {
             statRow(icon: "tray.and.arrow.down", color: .blue,
-                    label: String(localized: "已下载", comment: "Downloaded"),
+                    label: String(localized: "已下载", bundle: .module, comment: "Downloaded"),
                     value: t.flatMap { formatBytes($0.dlInfoData) } ?? "—")
             statRow(icon: "tray.and.arrow.up", color: .green,
-                    label: String(localized: "已上传", comment: "Uploaded"),
+                    label: String(localized: "已上传", bundle: .module, comment: "Uploaded"),
                     value: t.flatMap { formatBytes($0.upInfoData) } ?? "—")
         }
     }
 
     // MARK: - Server Info
     private var serverInfoSection: some View {
-        Section(String(localized: "服务器信息", comment: "Server info")) {
+        Section(String(localized: "服务器信息", bundle: .module, comment: "Server info")) {
             statRow(icon: "internaldrive", color: .blue,
-                    label: String(localized: "下载磁盘可用空间", comment: "Free disk space"),
+                    label: String(localized: "下载磁盘可用空间", bundle: .module, comment: "Free disk space"),
                     value: freeSpaceText)
             if let storageUpdatedAt {
-                LabeledContent("空间更新时间") {
+                LabeledContent(String(localized: "空间更新时间", bundle: .module, comment: "Free space updated")) {
                     Text(storageUpdatedAt, style: .relative).foregroundStyle(.secondary)
                 }
             }
             statRow(icon: "point.3.connected.trianglepath.dotted",
                     color: connectionColor(connectionStatus),
-                    label: String(localized: "总连接数", comment: "Total connections"),
+                    label: String(localized: "总连接数", bundle: .module, comment: "Total connections"),
                     value: serverState.map { "\($0.totalPeerConnections)" } ?? "—")
             statRow(icon: "hourglass", color: .orange,
-                    label: String(localized: "队列IO任务", comment: "Queue IO jobs"),
+                    label: String(localized: "队列IO任务", bundle: .module, comment: "Queue IO jobs"),
                     value: serverState.map { "\($0.queuedIoJobs)" } ?? "—")
             statRow(icon: "network", color: .blue,
-                    label: String(localized: "DHT 节点", comment: "DHT nodes"),
+                    label: String(localized: "DHT 节点", bundle: .module, comment: "DHT nodes"),
                     value: dhtNodesText)
             statRow(icon: "antenna.radiowaves.left.and.right",
                     color: connectionColor(connectionStatus),
-                    label: String(localized: "连接状态", comment: "Connection status"),
+                    label: String(localized: "连接状态", bundle: .module, comment: "Connection status"),
                     value: connectionStatus.isEmpty ? "—" : connectionStatusText(connectionStatus))
         }
     }
@@ -150,9 +150,9 @@ struct StatsView: View {
         let paused = torrents.filter { $0.statusBadge.isPaused }.count
         let errored = torrents.filter { $0.statusBadge.isError }.count
 
-        return Section(String(localized: "种子状态", comment: "Torrent status")) {
+        return Section(String(localized: "种子状态", bundle: .module, comment: "Torrent status")) {
             statRow(icon: "square.stack", color: .primary,
-                    label: String(localized: "种子总数", comment: "Total torrents"),
+                    label: String(localized: "种子总数", bundle: .module, comment: "Total torrents"),
                     value: "\(torrents.count)")
             statRow(icon: "arrow.down.circle", color: .blue,
                     label: OrbixStrings.statsDownloading,
@@ -217,9 +217,9 @@ struct StatsView: View {
 
     private func connectionStatusText(_ status: String) -> String {
         switch status.lowercased() {
-        case "connected": return String(localized: "已连接", comment: "Connected")
-        case "firewalled": return String(localized: "防火墙", comment: "Firewalled")
-        default: return String(localized: "未连接", comment: "Disconnected")
+        case "connected": return String(localized: "已连接", bundle: .module, comment: "Connected")
+        case "firewalled": return String(localized: "防火墙", bundle: .module, comment: "Firewalled")
+        default: return String(localized: "未连接", bundle: .module, comment: "Disconnected")
         }
     }
 

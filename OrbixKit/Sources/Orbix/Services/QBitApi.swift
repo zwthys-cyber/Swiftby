@@ -214,7 +214,7 @@ actor QBitApi {
 
         do {
             let (data, response) = try await loginSession.data(for: req)
-            guard generation == serverGeneration else { return .unknown("服务器已切换，请重新连接") }
+            guard generation == serverGeneration else { return .unknown(String(localized: "服务器已切换，请重新连接", bundle: .module, comment: "Server switched")) }
             guard let httpResp = response as? HTTPURLResponse else {
                 return ConnectResult(status: .unknown, message: "Invalid response")
             }
@@ -223,22 +223,22 @@ actor QBitApi {
                 let reply = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines)
                 if reply == "Fails." { return .authFailed }
                 guard let checkURL = URL(string: "\(server.url)/api/v2/app/version") else {
-                    return ConnectResult(status: .unknown, message: "服务器地址无效")
+                    return ConnectResult(status: .unknown, message: String(localized: "服务器地址无效", bundle: .module, comment: "Invalid server address"))
                 }
                 var check = URLRequest(url: checkURL)
                 check.timeoutInterval = NetworkTimeout.login
                 let (versionData, checkedResponse) = try await loginSession.data(for: check)
-                guard generation == serverGeneration else { return .unknown("服务器已切换，请重新连接") }
+                guard generation == serverGeneration else { return .unknown(String(localized: "服务器已切换，请重新连接", bundle: .module, comment: "Server switched")) }
                 guard let checked = checkedResponse as? HTTPURLResponse else {
-                    return ConnectResult(status: .network, message: "服务器未返回有效响应")
+                    return ConnectResult(status: .network, message: String(localized: "服务器未返回有效响应", bundle: .module, comment: "No valid response from server"))
                 }
                 if checked.statusCode == 401 || checked.statusCode == 403 { return .authFailed }
                 guard checked.statusCode == 200 else {
-                    return ConnectResult(status: .network, message: "登录验证失败：HTTP \(checked.statusCode)")
+                    return ConnectResult(status: .network, message: String(format: String(localized: "登录验证失败：HTTP %d", bundle: .module, comment: "Login verification failed"), checked.statusCode))
                 }
                 let version = versionData.utf8String?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 guard version.range(of: "^v?[0-9]+\\.[0-9]+", options: .regularExpression) != nil else {
-                    return .unknown("服务器未返回有效的 qBittorrent 版本，请检查地址和反向代理")
+                    return .unknown(String(localized: "服务器未返回有效的 qBittorrent 版本，请检查地址和反向代理", bundle: .module, comment: "No valid qBittorrent version"))
                 }
                 return .ok
             } else if httpResp.statusCode == 403 {
@@ -247,7 +247,7 @@ actor QBitApi {
                 return ConnectResult(status: .network, message: "HTTP \(httpResp.statusCode)")
             }
         } catch {
-            guard generation == serverGeneration else { return .unknown("服务器已切换，请重新连接") }
+            guard generation == serverGeneration else { return .unknown(String(localized: "服务器已切换，请重新连接", bundle: .module, comment: "Server switched")) }
             if remainingAttempts > 1 {
                 try? await Task.sleep(nanoseconds: 500_000_000)
                 return await attemptLogin(url: url, server: server, remainingAttempts: remainingAttempts - 1)
@@ -256,19 +256,19 @@ actor QBitApi {
             let hint: String
             switch URLError.Code(rawValue: nsError.code) {
             case .notConnectedToInternet:
-                hint = "App 无法联网，请检查 设置 → Orbix 的无线数据权限"
+                hint = String(localized: "App 无法联网，请检查 设置 → Orbix 的无线数据权限", bundle: .module, comment: "No network permission hint")
             case .timedOut:
-                hint = "连接超时，请检查服务器地址、端口和网络"
+                hint = String(localized: "连接超时，请检查服务器地址、端口和网络", bundle: .module, comment: "Connection timed out hint")
             case .cannotConnectToHost:
-                hint = "无法连接服务器，请检查端口及 HTTPS 开关"
+                hint = String(localized: "无法连接服务器，请检查端口及 HTTPS 开关", bundle: .module, comment: "Cannot connect hint")
             case .appTransportSecurityRequiresSecureConnection:
-                hint = "系统阻止了 HTTP 连接，请检查 App 的网络安全配置"
+                hint = String(localized: "系统阻止了 HTTP 连接，请检查 App 的网络安全配置", bundle: .module, comment: "HTTP blocked hint")
             case .cannotFindHost:
-                hint = "找不到服务器，请检查 IP 或域名"
+                hint = String(localized: "找不到服务器，请检查 IP 或域名", bundle: .module, comment: "Server not found hint")
             default:
                 hint = nsError.localizedDescription
             }
-            return ConnectResult(status: .network, message: "\(hint)（错误码 \(nsError.code)）")
+            return ConnectResult(status: .network, message: String(format: String(localized: "%@（错误码 %d）", bundle: .module, comment: "Error with code"), hint, nsError.code))
         }
     }
 
@@ -407,7 +407,7 @@ enum ApiError: LocalizedError {
         case .invalidURL: return "Invalid URL"
         case .unauthorized: return "Unauthorized"
         case .networkError(let msg): return msg
-        case .http(let code): return "服务器返回 HTTP \(code)"
+        case .http(let code): return String(format: String(localized: "服务器返回 HTTP %d", bundle: .module, comment: "Server returned HTTP"), code)
         }
     }
 }

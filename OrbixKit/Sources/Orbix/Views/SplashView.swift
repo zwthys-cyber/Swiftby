@@ -69,7 +69,7 @@ struct SplashView: View {
                 onDecision(.main)
                 return
             }
-            statusMessage = String(format: String(localized: "连接失败: %@\n请检查服务器配置", comment: "Connection failed, check server config"), result.message)
+            statusMessage = String(format: String(localized: "连接失败: %@\n请检查服务器配置", bundle: .module, comment: "Connection failed, check server config"), result.message)
             try? await Task.sleep(nanoseconds: 2_000_000_000)
             onDecision(.serverSelection)
             return
