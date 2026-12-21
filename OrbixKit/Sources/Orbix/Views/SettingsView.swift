@@ -539,7 +539,15 @@ struct SettingsView: View {
     private func shareIpa(_ url: URL) {
         guard let win = UIApplication.shared.connectedScenes.first as? UIWindowScene,
               let w = win.windows.first, let root = w.rootViewController else { return }
-        root.present(UIActivityViewController(activityItems: [url], applicationActivities: nil), animated: true)
+        let activity = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        // iPad presents as a popover and crashes without an anchor.
+        if let popover = activity.popoverPresentationController {
+            popover.sourceView = root.view
+            popover.sourceRect = CGRect(x: root.view.bounds.midX, y: root.view.bounds.midY,
+                                        width: 0, height: 0)
+            popover.permittedArrowDirections = []
+        }
+        root.present(activity, animated: true)
     }
 }
 

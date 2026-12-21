@@ -57,6 +57,18 @@ final class UpdateVersionTests: XCTestCase {
         XCTAssertEqual(release.ipaUrl, "https://example.test/Swiftby-Orbix.ipa")
         XCTAssertEqual(release.sha256SumsUrl, "https://example.test/SHA256SUMS")
     }
+
+    func testReleaseIgnoresOtherIpaAssets() throws {
+        let json = """
+        {"tag_name":"v2.0.26","body":"","html_url":"https://example.test",
+         "assets":[
+           {"name":"Other.ipa","size":1,"browser_download_url":"https://example.test/Other.ipa"},
+           {"name":"Swiftby-Orbix.ipa","size":2,"browser_download_url":"https://example.test/Swiftby-Orbix.ipa"}]}
+        """
+        let release = try JSONDecoder().decode(AppRelease.self, from: Data(json.utf8))
+        XCTAssertEqual(release.ipaName, "Swiftby-Orbix.ipa")
+        XCTAssertEqual(release.ipaUrl, "https://example.test/Swiftby-Orbix.ipa")
+    }
 }
 
 final class SHA256VerifierTests: XCTestCase {

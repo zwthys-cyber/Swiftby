@@ -44,7 +44,8 @@ struct AppRelease: Decodable, Identifiable {
         htmlUrl = (try? container.decode(String.self, forKey: .htmlUrl)) ?? ""
 
         let assets = try? container.decode([Asset].self, forKey: .assets)
-        let ipaAsset = assets?.first(where: { $0.name.hasSuffix(".ipa") })
+        // Exact name only: another .ipa asset must never be picked up.
+        let ipaAsset = assets?.first(where: { $0.name == "Swiftby-Orbix.ipa" })
         ipaUrl = ipaAsset?.url
         ipaSize = ipaAsset?.size
         ipaName = ipaAsset?.name

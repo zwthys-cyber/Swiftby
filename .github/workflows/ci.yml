@@ -88,7 +88,7 @@ jobs:
         # IPA 直接挂在 Release 上，手机点链接下载，不再手动解 artifact。
         # 先建 draft、传完资产再发布，避免更新检查看到没有安装包的半成品；
         # 同 run_number 重跑时覆盖资产（--clobber），不产生重复 tag。
-        if: github.ref == 'refs/heads/integration/orbix' || github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/integration/orbix'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
