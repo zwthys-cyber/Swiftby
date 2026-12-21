@@ -88,7 +88,7 @@ struct MainTabView: View {
         guard let userSession else { return }
 
         Task { @MainActor in
-            try? await userSession.send(Paths.postRefreshLibrary())
+            try? await userSession.send(Paths.refreshLibrary)
 
             // Fallback if the socket event is missed: nudge the home
             // provider once the scan has had time to import the movie.
