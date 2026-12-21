@@ -27,8 +27,12 @@ jobs:
           device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for runtime,devices in json.load(sys.stdin)["devices"].items() if "iOS" in runtime for d in devices if "iPhone" in d["name"]))')
           xcodebuild test -scheme OrbixKit -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO | tee "$RUNNER_TEMP/tests.log" | grep -E 'Test Case|Executed |error:|TEST |Failure|failed' || { tail -45 "$RUNNER_TEMP/tests.log"; exit 1; }
   archive:
+    # 测试不过就不打包/发版，避免把坏构建推给应用内更新
+    needs: tests
     runs-on: xcode-27
     timeout-minutes: 65
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -38,6 +42,12 @@ jobs:
           latest=$(ls -d /Applications/Xcode_[0-9]*.app | grep -v beta | sort -V | tail -1)
           sudo xcode-select -s "$latest/Contents/Developer"
           xcodebuild -version
+      - name: Compute version
+        # 版本方案：MARKETING_VERSION=2.0.<run_number>，构建号=run_number，tag=v2.0.<run_number>。
+        # run_number 单调递增；旧版 2.0.0 只比短版本号也能检测到更新。
+        run: |
+          echo "VERSION=2.0.${{ github.run_number }}" >> "$GITHUB_ENV"
+          echo "BUILD=${{ github.run_number }}" >> "$GITHUB_ENV"
       - uses: actions/cache@v6
         with:
           path: ~/Library/Developer/Xcode/DerivedData/Swiftby/SourcePackages
@@ -49,8 +59,8 @@ jobs:
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Swiftby.xcarchive" \
             -derivedDataPath "$HOME/Library/Developer/Xcode/DerivedData/Swiftby" \
             -skipMacroValidation -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO \
-            PRODUCT_BUNDLE_IDENTIFIER=com.swiftby.player MARKETING_VERSION=2.0.0 \
-            CURRENT_PROJECT_VERSION="${{ github.run_number }}" | tee "$RUNNER_TEMP/build.log" | awk '/error:|fatal:|ARCHIVE|Fetching|Resolving|failed|^CompileSwift / {print; fflush()}' || { tail -50 "$RUNNER_TEMP/build.log"; exit 1; }
+            PRODUCT_BUNDLE_IDENTIFIER=com.swiftby.player MARKETING_VERSION="$VERSION" \
+            CURRENT_PROJECT_VERSION="$BUILD" | tee "$RUNNER_TEMP/build.log" | awk '/error:|fatal:|ARCHIVE|Fetching|Resolving|failed|^CompileSwift / {print; fflush()}' || { tail -50 "$RUNNER_TEMP/build.log"; exit 1; }
       - name: Verify and package
         run: |
           mkdir Payload
@@ -58,10 +68,13 @@ jobs:
           ditto "$RUNNER_TEMP/Swiftby.xcarchive/Products/Applications/Swiftfin.app" "$app"
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.swiftby.player
           test "$(plutil -extract CFBundleDisplayName raw "$app/Info.plist")" = Swiftby
+          test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = "$VERSION"
+          test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = "$BUILD"
           xcrun lipo -verify_arch arm64 "$app/Swiftfin"
           zip -qry Swiftby-Orbix.ipa Payload
           unzip -tq Swiftby-Orbix.ipa
           shasum -a 256 Swiftby-Orbix.ipa > SHA256SUMS
+          cat SHA256SUMS
       - uses: actions/upload-artifact@v7
         with:
           name: Swiftby-Orbix-iPhone
@@ -70,3 +83,33 @@ jobs:
             SHA256SUMS
           if-no-files-found: error
           compression-level: 0
+      - name: Publish GitHub Release
+        # 正式版（非 prerelease）Release，应用内 UpdateService 查 releases/latest 即可见；
+        # IPA 直接挂在 Release 上，手机点链接下载，不再手动解 artifact。
+        # 先建 draft、传完资产再发布，避免更新检查看到没有安装包的半成品；
+        # 同 run_number 重跑时覆盖资产（--clobber），不产生重复 tag。
+        if: github.ref == 'refs/heads/integration/orbix' || github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          notes="$RUNNER_TEMP/release-notes.md"
+          {
+            printf 'Swiftby %s（构建 %s）\n\n' "$VERSION" "$BUILD"
+            printf -- '- 提交：%s\n' "$GITHUB_SHA"
+            printf -- '- 安装：下载 `Swiftby-Orbix.ipa` 后用自签工具安装；或在 App 内「设置 → 更新」直接下载。\n'
+            printf -- '- 校验：`SHA256SUMS` 为安装包的 SHA256，App 内下载会自动校验。\n'
+          } > "$notes"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" Swiftby-Orbix.ipa SHA256SUMS --clobber
+            gh release edit "$tag" --title "Swiftby $tag" --notes-file "$notes" --draft=false --prerelease=false
+          else
+            gh release create "$tag" Swiftby-Orbix.ipa SHA256SUMS --draft \
+              --target "$GITHUB_SHA" --title "Swiftby $tag" --notes-file "$notes"
+            gh release edit "$tag" --draft=false --prerelease=false
+          fi
+          echo "Release: https://github.com/$GH_REPO/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"
+          gh release view "$tag" --json url,tagName,isDraft,isPrerelease \
+            --jq '"published: \(.url) tag=\(.tagName) draft=\(.isDraft) prerelease=\(.isPrerelease)"'
