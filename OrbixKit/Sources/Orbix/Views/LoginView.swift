@@ -380,11 +380,16 @@ struct LoginView: View {
             }
 
             let previous = await QBitApi.shared.loadSavedConfig()
-            if let server, server != config {
+            // 只有稳定身份（host/port/path/username）变了才删旧条目；
+            // 只改密码/https/名称时 upsert 原地更新，不走删除（避免误清当前连接）
+            if let server, !server.hasSameIdentity(as: config) {
                 await QBitApi.shared.removeServer(server)
             }
             await QBitApi.shared.upsertServer(config)
-            if previous == nil || previous == server || previous == config {
+            let wasActive = previous.map { prev in
+                server.map { prev.hasSameIdentity(as: $0) } ?? prev.hasSameIdentity(as: config)
+            } ?? true
+            if wasActive {
                 await QBitApi.shared.setActiveServer(config)
             }
 

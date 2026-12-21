@@ -83,20 +83,15 @@ actor QBitApi {
     }
 
     func upsertServer(_ server: ServerConfig) {
-        var servers = loadServers()
-        if let idx = servers.firstIndex(of: server) {
-            servers[idx] = server
-        } else {
-            servers.append(server)
-        }
-        saveServers(servers)
+        // 按稳定身份匹配：改密码/https/名称是更新原条目，不新增
+        saveServers(ServerConfig.upsert(server, into: loadServers()))
     }
 
     func removeServer(_ server: ServerConfig) {
         var servers = loadServers()
-        servers.removeAll { $0 == server }
+        servers.removeAll { $0.hasSameIdentity(as: server) }
         saveServers(servers)
-        if loadSavedConfig() == server { clearActiveServer() }
+        if loadSavedConfig()?.hasSameIdentity(as: server) == true { clearActiveServer() }
     }
 
     func clearActiveServer() {

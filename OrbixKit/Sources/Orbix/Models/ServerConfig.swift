@@ -82,8 +82,24 @@ struct ServerConfig: Codable, Identifiable, Equatable {
         return [self, backup]
     }
 
-    static func == (lhs: ServerConfig, rhs: ServerConfig) -> Bool {
-        lhs.host == rhs.host && lhs.port == rhs.port && lhs.path == rhs.path && lhs.username == rhs.username
+    // Equatable 为合成实现：name/host/port/username/password/https/path/backupURL
+    // 全部参与比较，改密码或切 https 不再被误判为“没变化”。
+
+    /// 稳定身份：同一台服务器的同一账号（忽略名称、密码、https、备用地址）。
+    /// upsert/删除/编辑匹配用它，保证改密码是更新原条目而不是新增一条。
+    func hasSameIdentity(as other: ServerConfig) -> Bool {
+        host == other.host && port == other.port && path == other.path && username == other.username
+    }
+
+    /// 按稳定身份插入或替换，返回新列表（纯函数，便于单测）。
+    static func upsert(_ server: ServerConfig, into servers: [ServerConfig]) -> [ServerConfig] {
+        var result = servers
+        if let idx = result.firstIndex(where: { $0.hasSameIdentity(as: server) }) {
+            result[idx] = server
+        } else {
+            result.append(server)
+        }
+        return result
     }
 }
 

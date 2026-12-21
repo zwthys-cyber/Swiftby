@@ -95,7 +95,7 @@ struct ServerManagementView: View {
 
     private func delete(_ server: ServerConfig) {
         Task { await QBitApi.shared.removeServer(server) }
-        servers.removeAll { $0 == server }
+        servers.removeAll { $0.hasSameIdentity(as: server) }
     }
 
     private func showLoginWith(_ server: ServerConfig?) {

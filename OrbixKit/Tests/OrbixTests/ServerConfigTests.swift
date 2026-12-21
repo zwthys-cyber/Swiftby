@@ -41,4 +41,61 @@ final class ServerConfigTests: XCTestCase {
         XCTAssertEqual(decoded.path, "/qbittorrent")
         XCTAssertEqual(decoded.url, config.url)
     }
+
+    // MARK: - Equality / identity (Phase 5 #20)
+
+    private func makeConfig(name: String = "Home", host: String = "example.com", port: Int = 8080,
+                            username: String = "admin", password: String = "secret",
+                            https: Bool = false, path: String = "", backupURL: String = "") -> ServerConfig {
+        ServerConfig(name: name, host: host, port: port, username: username,
+                     password: password, https: https, path: path, backupURL: backupURL)
+    }
+
+    func testEquality_identicalConfigsAreEqual() {
+        XCTAssertEqual(makeConfig(), makeConfig())
+    }
+
+    func testEquality_passwordDifferenceIsNotEqual() {
+        XCTAssertNotEqual(makeConfig(password: "secret"), makeConfig(password: "changed"))
+    }
+
+    func testEquality_httpsDifferenceIsNotEqual() {
+        XCTAssertNotEqual(makeConfig(https: false), makeConfig(https: true))
+    }
+
+    func testEquality_nameAndBackupURLDifferencesAreNotEqual() {
+        XCTAssertNotEqual(makeConfig(name: "Home"), makeConfig(name: "NAS"))
+        XCTAssertNotEqual(makeConfig(), makeConfig(backupURL: "https://backup.example.com"))
+    }
+
+    func testIdentity_ignoresPasswordHTTPSNameAndBackup() {
+        let a = makeConfig()
+        let b = makeConfig(name: "NAS", password: "changed", https: true,
+                           backupURL: "https://backup.example.com")
+        XCTAssertTrue(a.hasSameIdentity(as: b))
+        XCTAssertNotEqual(a, b)
+    }
+
+    func testIdentity_differsOnHostPortPathUsername() {
+        let a = makeConfig()
+        XCTAssertFalse(a.hasSameIdentity(as: makeConfig(host: "other.example.com")))
+        XCTAssertFalse(a.hasSameIdentity(as: makeConfig(port: 9090)))
+        XCTAssertFalse(a.hasSameIdentity(as: makeConfig(path: "/qbittorrent")))
+        XCTAssertFalse(a.hasSameIdentity(as: makeConfig(username: "root")))
+    }
+
+    func testUpsert_editingPasswordUpdatesSameEntry() {
+        let original = makeConfig()
+        let edited = makeConfig(password: "changed", https: true)
+        let result = ServerConfig.upsert(edited, into: [original])
+        XCTAssertEqual(result.count, 1)
+        XCTAssertEqual(result.first, edited)
+    }
+
+    func testUpsert_differentIdentityAppends() {
+        let a = makeConfig()
+        let b = makeConfig(host: "other.example.com")
+        let result = ServerConfig.upsert(b, into: [a])
+        XCTAssertEqual(result, [a, b])
+    }
 }
