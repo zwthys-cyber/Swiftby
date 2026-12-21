@@ -26,6 +26,7 @@ enum VideoPlayerActionButton: String, Displayable, Equatable, Identifiable, Stor
     case sleepTimer
     case subtitles
     case subtitleOffset
+    case hdr
     #if os(iOS)
     case gestureLock
     case playbackDestination
@@ -62,6 +63,8 @@ enum VideoPlayerActionButton: String, Displayable, Equatable, Identifiable, Stor
             L10n.subtitles
         case .subtitleOffset:
             L10n.subtitleOffset
+        case .hdr:
+            Text(verbatim: "HDR")
         #if os(iOS)
         case .gestureLock:
             L10n.gestureLock
@@ -94,6 +97,7 @@ enum VideoPlayerActionButton: String, Displayable, Equatable, Identifiable, Stor
         case .sleepTimer: "moon.zzz"
         case .subtitles: "captions.bubble.fill"
         case .subtitleOffset: "textformat.abc"
+        case .hdr: "sun.max"
         }
     }
 
@@ -131,6 +135,7 @@ enum VideoPlayerActionButton: String, Displayable, Equatable, Identifiable, Stor
         case .sleepTimer: "moon.zzz"
         case .subtitles: "captions.bubble.fill"
         case .subtitleOffset: "textformat.abc"
+        case .hdr: "sun.max.fill"
         }
     }
 
@@ -183,6 +188,7 @@ enum VideoPlayerActionButton: String, Displayable, Equatable, Identifiable, Stor
         .playbackSpeed,
         .sleepTimer,
         .pictureInPicture,
+        .hdr,
         .playbackSettings,
     ].filter(\.isSupported)
 }

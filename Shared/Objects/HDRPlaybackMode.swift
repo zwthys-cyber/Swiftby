@@ -31,6 +31,17 @@ enum HDRPlaybackMode: String, CaseIterable, Displayable, Storable {
         }
     }
 
+    var localizedName: String {
+        switch self {
+        case .automatic:
+            L10n.auto
+        case .always:
+            L10n.always
+        case .off:
+            L10n.off
+        }
+    }
+
     var mpvPolicy: MPVHDRPolicy {
         switch self {
         case .automatic:

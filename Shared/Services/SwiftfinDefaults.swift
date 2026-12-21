@@ -294,6 +294,11 @@ extension Defaults.Keys {
             UserKey("videoPlayerType", default: .mpv)
         }
 
+        /// One-time insertion of the HDR button into stored menu buttons
+        static var hdrMenuButtonMigrated: Key<Bool> {
+            UserKey("hdrMenuButtonMigrated", default: false)
+        }
+
         static var hdrMode: Key<HDRPlaybackMode> {
             UserKey("videoPlayerHDRMode", default: .automatic)
         }

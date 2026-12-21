@@ -60,7 +60,7 @@ struct WelcomeView: View {
             }
         }
         .task {
-            qbitConfigured = await !QBitApi.shared.loadServers().isEmpty
+            qbitConfigured = await QBitApi.shared.loadServers().isEmpty == false
         }
     }
 

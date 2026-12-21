@@ -59,6 +59,11 @@ extension VideoPlayer.PlaybackControls.Toolbar {
                 filteredButtons.removeAll(equalTo: .playbackSettings)
             }
 
+            // HDR policy only exists on the MPV player
+            if !(mediaSession.player is MPVMediaPlayer) {
+                filteredButtons.removeAll(equalTo: .hdr)
+            }
+
             if mediaSession.queue == nil {
                 filteredButtons.removeAll { $0 == .autoPlay }
                 filteredButtons.removeAll { $0 == .playNextItem }
@@ -145,6 +150,8 @@ extension VideoPlayer.PlaybackControls.Toolbar {
             #endif
             case .subtitleOffset:
                 SubtitleOffset()
+            case .hdr:
+                HDRMenu()
             }
         }
 
@@ -218,6 +225,21 @@ extension VideoPlayer.PlaybackControls.Toolbar {
                 }
             }
             .modifier(VideoPlayer.PlaybackControls.OverlayBarButtonStyleModifier())
+            .onAppear {
+                // Existing users have stored menu buttons without HDR;
+                // insert it once (removing it later in Customize sticks).
+                guard !Defaults[.VideoPlayer.hdrMenuButtonMigrated] else { return }
+                Defaults[.VideoPlayer.hdrMenuButtonMigrated] = true
+                if !rawMenuActionButtons.contains(.hdr) {
+                    var buttons = rawMenuActionButtons
+                    if let index = buttons.firstIndex(of: .playbackSettings) {
+                        buttons.insert(.hdr, at: index)
+                    } else {
+                        buttons.append(.hdr)
+                    }
+                    rawMenuActionButtons = buttons
+                }
+            }
         }
     }
 }
