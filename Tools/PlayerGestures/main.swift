@@ -35,3 +35,10 @@ precondition(!HDRSignalCheck.suspicious(codec: "HEVC", depth: 10, hdr: true, dol
 precondition(!HDRSignalCheck.suspicious(codec: "H264", depth: 8, hdr: false, dolbyVisionProfile: nil))
 precondition(!HDRSignalCheck.suspicious(codec: nil, depth: nil, hdr: false, dolbyVisionProfile: nil))
 print("HDR metadata checks passed")
+
+precondition(SubtitleLanguageName.chinese(code: "chi", title: "Simplified", fallback: nil) == "简体中文")
+precondition(SubtitleLanguageName.chinese(code: "zho", title: "Traditional", fallback: nil) == "繁体中文")
+precondition(SubtitleLanguageName.chinese(code: "eng", title: "SDH", fallback: nil) == "英语")
+precondition(SubtitleLanguageName.chinese(code: "spa", title: "Latin American", fallback: nil) == "西班牙语（拉美）")
+precondition(SubtitleLanguageName.chinese(code: "spa", title: "Castilian", fallback: nil) == "西班牙语（西班牙）")
+precondition(SubtitleLanguageName.chinese(code: "fre", title: nil, fallback: nil).contains("法"))

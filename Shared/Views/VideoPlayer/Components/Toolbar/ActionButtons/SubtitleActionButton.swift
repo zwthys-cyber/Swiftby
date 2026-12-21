@@ -14,6 +14,7 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
 
     struct Subtitles: View {
 
+        @Environment(VideoPlayer.ViewState.self) private var viewState
         @Environment(MediaSession.self)
         private var mediaSession
 
@@ -34,6 +35,13 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
         var body: some View {
             if let playbackItem = mediaSession.playbackItem {
                 Menu {
+                    #if os(iOS)
+                    Button {
+                        viewState.showsSubtitleSearch = true
+                    } label: {
+                        Label("搜索字幕", systemImage: "magnifyingglass")
+                    }
+                    #endif
                     SubtitleOptions(
                         activeProfileID: $activeProfileID,
                         playbackItem: playbackItem,

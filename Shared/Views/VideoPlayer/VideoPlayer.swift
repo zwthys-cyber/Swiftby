@@ -116,6 +116,17 @@ struct VideoPlayer: View {
         } message: {
             Text(L10n.unableToLoadThisItem)
         }
+        #if os(iOS)
+        .sheet(isPresented: Binding(
+            get: { viewState.showsSubtitleSearch },
+            set: { viewState.showsSubtitleSearch = $0 }
+        )) {
+            if let item = mediaSession.playbackItem {
+                SubtitleSearchSheet(session: mediaSession, item: item)
+                    .id(ObjectIdentifier(item))
+            }
+        }
+        #endif
         .colorScheme(.dark)
         .trackingFrame(for: .layoutContainer)
         .supportedOrientations(.all)

@@ -48,7 +48,11 @@ extension VideoPlayer.PlaybackControls.Toolbar {
             }
 
             if mediaSession.playbackItem?.subtitleStreams.isEmpty == true {
+                #if os(iOS)
+                filteredButtons.removeAll(equalTo: .subtitleOffset)
+                #else
                 filteredButtons.removeAll { $0 == .subtitles || $0 == .subtitleOffset }
+                #endif
             }
 
             if mediaSession.playbackItem == nil || !(mediaSession.player is MediaPlayerOffsetProviding) {

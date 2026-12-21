@@ -418,6 +418,7 @@ extension VideoPlayer {
         private var sessionObservations: Set<AnyCancellable> = []
 
         #if os(iOS)
+        var showsSubtitleSearch = false
         var panHandlingAction: any _PanHandlingAction?
         @ObservationIgnored var panRoute: PlayerPanPolicy.Route?
         let levelFeedback = PlayerLevelFeedback()

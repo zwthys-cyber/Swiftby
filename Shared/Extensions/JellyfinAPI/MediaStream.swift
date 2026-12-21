@@ -14,7 +14,11 @@ import SwiftUI
 extension MediaStream: Displayable {
 
     var displayText: Text {
-        displayTitle ?? L10n.unknown
+        if type == .subtitle, Locale.current.language.languageCode?.identifier == "zh" {
+            Text(verbatim: chineseSubtitleLabel)
+        } else {
+            Text(displayTitle ?? L10n.unknown)
+        }
     }
 
     var titleText: Text? {
@@ -406,5 +410,19 @@ extension [MediaStream] {
 
     var hasSubtitles: Bool {
         contains { $0.type == .subtitle }
+    }
+}
+
+
+extension MediaStream {
+    var chineseSubtitleLabel: String {
+        var parts = [SubtitleLanguageName.chinese(code: language, title: title, fallback: displayTitle)]
+        let hint = (title ?? "").lowercased()
+        if isForced == true || hint.contains("forced") { parts.append("强制") }
+        if isHearingImpaired == true || hint.contains("sdh") { parts.append("听障") }
+        if hint.contains("commentary") { parts.append("解说") }
+        if let codec { parts.append(codec.lowercased() == "subrip" ? "SRT" : codec.uppercased()) }
+        if let isExternal { parts.append(isExternal ? "外挂" : "内嵌") }
+        return parts.joined(separator: " · ")
     }
 }
