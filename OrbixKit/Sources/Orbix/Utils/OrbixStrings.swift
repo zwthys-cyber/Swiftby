@@ -91,6 +91,7 @@ enum OrbixStrings {
     static let btnRecheck = String(localized: "校验", bundle: .module, comment: "Recheck")
     static let btnAnnounce = String(localized: "汇报", bundle: .module, comment: "Announce")
     static let btnWait = String(localized: "请稍候", bundle: .module, comment: "Please wait")
+    static let btnDeleteWithLibrary = String(localized: "彻底删除（含媒体库和字幕）", bundle: .module, comment: "Delete task, downloads and Radarr movie folder")
     static let btnDeleteTaskOnly = String(localized: "仅删除任务", bundle: .module, comment: "Delete task only")
     static let btnDeleteTaskFiles = String(localized: "删除任务及文件", bundle: .module, comment: "Delete task and files")
     static let btnIgnore = String(localized: "忽略", bundle: .module, comment: "Ignore")

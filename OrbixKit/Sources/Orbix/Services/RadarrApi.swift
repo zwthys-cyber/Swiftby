@@ -347,3 +347,114 @@ actor RadarrApi {
         _ = try await request("release", method: "POST", body: body, timeout: 60)
     }
 }
+
+struct ImportedMovieLink: Hashable {
+    let movieId: Int
+    let fileId: Int
+    let path: String
+
+    struct Page: Decodable {
+        let totalRecords: Int
+        let records: [Event]
+    }
+    struct Event: Decodable {
+        let movieId: Int?
+        let downloadId: String?
+        let eventType: String
+        let data: ImportData?
+    }
+    struct ImportData: Decodable {
+        let fileId: String?
+        let importedPath: String?
+    }
+    struct Movie: Decodable {
+        let id: Int
+        let movieFile: File?
+        struct File: Decodable {
+            let id: Int
+            let path: String
+        }
+    }
+
+    static func resolve(_ events: [Event], hash: String) throws -> Self {
+        let imports = events.filter {
+            $0.eventType == "downloadFolderImported" && $0.downloadId?.lowercased() == hash.lowercased()
+        }
+        guard imports.count == 1, let event = imports.first,
+              let id = event.movieId, id > 0, let file = event.data?.fileId,
+              let fileId = Int(file), fileId > 0,
+              let path = event.data?.importedPath, !path.isEmpty else { throw RemovalError.unmatched }
+        return Self(movieId: id, fileId: fileId, path: path)
+    }
+
+    func matches(_ movie: Movie) -> Bool {
+        movie.id == movieId && movie.movieFile?.id == fileId && movie.movieFile?.path == path
+    }
+
+    enum RemovalError: LocalizedError {
+        case unmatched, partial
+        var errorDescription: String? {
+            switch self {
+            case .unmatched: return "无法唯一匹配 Radarr 当前电影文件，已停止删除。"
+            case .partial: return "下载任务已删除，媒体库删除未确认，请检查 Radarr。"
+            }
+        }
+    }
+}
+
+extension RadarrApi {
+    func importedMovie(hash: String) async throws -> ImportedMovieLink {
+        var events: [ImportedMovieLink.Event] = []
+        for page in 1...100 {
+            let data = try await request("history", query: [
+                URLQueryItem(name: "downloadId", value: hash.uppercased()),
+                URLQueryItem(name: "page", value: String(page)),
+                URLQueryItem(name: "pageSize", value: "100")
+            ])
+            let result = try JSONDecoder().decode(ImportedMovieLink.Page.self, from: data)
+            events += result.records
+            if events.count >= result.totalRecords {
+                return try ImportedMovieLink.resolve(events, hash: hash)
+            }
+            if result.records.isEmpty { break }
+        }
+        throw ImportedMovieLink.RemovalError.unmatched
+    }
+
+    func verifyImport(_ link: ImportedMovieLink) async throws {
+        let data = try await request("movie/\(link.movieId)")
+        let movie = try JSONDecoder().decode(ImportedMovieLink.Movie.self, from: data)
+        guard link.matches(movie) else { throw ImportedMovieLink.RemovalError.unmatched }
+    }
+}
+
+extension QBitApi {
+    func deleteWithLibrary(_ hashes: Set<String>) async throws {
+        let generation = serverGeneration
+        let config = RadarrConfig.load()
+        let library = RadarrApi(config: config)
+        var links = [String: ImportedMovieLink]()
+        for hash in hashes {
+            guard [40, 64].contains(hash.count), hash.allSatisfy({ $0.isHexDigit }) else {
+                throw ImportedMovieLink.RemovalError.unmatched
+            }
+            let link = try await library.importedMovie(hash: hash)
+            try await library.verifyImport(link)
+            links[hash] = link
+        }
+        guard Set(links.values.map(\.movieId)).count == hashes.count else {
+            throw ImportedMovieLink.RemovalError.unmatched
+        }
+        for (hash, link) in links {
+            try await library.verifyImport(link)
+            let current = try await getTorrentByHash(hash)
+            guard current?.hash.lowercased() == hash.lowercased(), generation == serverGeneration,
+                  config == RadarrConfig.load() else { throw ImportedMovieLink.RemovalError.unmatched }
+            try await deleteTorrent(hash, deleteFiles: true)
+            do {
+                try await library.verifyImport(link)
+                try await library.deleteMovie(id: link.movieId, deleteFiles: true)
+            } catch { throw ImportedMovieLink.RemovalError.partial }
+        }
+    }
+}

@@ -135,6 +135,7 @@ struct TorrentListView: View {
         .alert(OrbixStrings.miscDeleteTorrentTitle, isPresented: $showBatchDeleteAlert) {
                 Button(OrbixStrings.btnDeleteTaskFiles, role: .destructive) { executeBatchDelete(deleteFiles: true) }
                 Button(OrbixStrings.btnDeleteTaskOnly, role: .destructive) { executeBatchDelete(deleteFiles: false) }
+                Button(OrbixStrings.btnDeleteWithLibrary, role: .destructive) { executeBatchDelete(deleteFiles: true, library: true) }
                 Button(OrbixStrings.btnCancel, role: .cancel) {}
             } message: {
                 Text(String(format: OrbixStrings.infoBatchDeleteConfirm, selectedHashes.count)
@@ -229,6 +230,7 @@ struct TorrentListView: View {
                     Label(OrbixStrings.btnDeleteTaskOnly, systemImage: "trash")
                 }
                 .tint(.orange)
+                deleteLibraryButton(torrent)
             }
             .swipeActions(edge: .leading) {
                 Button {
@@ -552,11 +554,21 @@ struct TorrentListView: View {
         } label: {
             Label(OrbixStrings.btnDeleteTaskFiles, systemImage: "trash.fill")
         }
+        deleteLibraryButton(torrent)
+    }
+
+    private func deleteLibraryButton(_ torrent: TorrentInfo) -> some View {
+        Button(role: .destructive) {
+            executeSingleAction(.deleteLibrary, torrent)
+        } label: {
+            Label(OrbixStrings.btnDeleteWithLibrary, systemImage: "trash.circle.fill")
+        }
+        .tint(.purple)
     }
 
     // MARK: - Single Action
     private enum SingleActionType {
-        case start, stop, force, recheck, announce, deleteTask, deleteFiles
+        case start, stop, force, recheck, announce, deleteTask, deleteFiles, deleteLibrary
     }
 
     private func executeSingleAction(_ type: SingleActionType, _ torrent: TorrentInfo) {
@@ -583,6 +595,9 @@ struct TorrentListView: View {
                             self.torrents.removeAll { $0.hash == torrent.hash }
                         }
                     }
+                case .deleteLibrary:
+                    try await QBitApi.shared.deleteWithLibrary([torrent.hash])
+                    torrents.removeAll { $0.hash == torrent.hash }
                 case .deleteFiles:
                     try await QBitApi.shared.deleteTorrent(torrent.hash, deleteFiles: true)
                     await MainActor.run {
@@ -680,25 +695,30 @@ struct TorrentListView: View {
         }
     }
 
-    private func executeBatchDelete(deleteFiles: Bool) {
+    private func executeBatchDelete(deleteFiles: Bool, library: Bool = false) {
         AppHaptics.heavy()
         isBatchProcessing = true
-        let hashes = selectedHashes.joined(separator: "|")
+        let selection = selectedHashes
 
         Task {
             do {
-                try await QBitApi.shared.deleteTorrent(hashes, deleteFiles: deleteFiles)
+                if library {
+                    try await QBitApi.shared.deleteWithLibrary(selection)
+                } else {
+                    try await QBitApi.shared.deleteTorrent(selection.joined(separator: "|"), deleteFiles: deleteFiles)
+                }
                 await MainActor.run {
                     isBatchProcessing = false
                     withAnimation(.default) {
-                        torrents.removeAll { selectedHashes.contains($0.hash) }
-                        selectedHashes.removeAll()
+                        torrents.removeAll { selection.contains($0.hash) }
+                        selectedHashes.subtract(selection)
                     }
                 }
                 AppHaptics.success()
             } catch {
                 await MainActor.run {
                     isBatchProcessing = false
+                    refresh()
                     showActionError(error)
                 }
             }

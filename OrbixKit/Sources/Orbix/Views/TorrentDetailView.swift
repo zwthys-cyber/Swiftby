@@ -114,6 +114,7 @@ struct TorrentDetailView: View {
         .alert(OrbixStrings.miscDeleteTorrentTitle, isPresented: $showDeleteConfirmation) {
             Button(OrbixStrings.btnDeleteTaskOnly, role: .destructive) { delete(false) }
             Button(OrbixStrings.btnDeleteTaskFiles, role: .destructive) { delete(true) }
+            Button(OrbixStrings.btnDeleteWithLibrary, role: .destructive) { delete(true, library: true) }
             Button(OrbixStrings.btnCancel, role: .cancel) {}
         } message: {
             Text(OrbixStrings.infoDeleteConfirm)
@@ -639,10 +640,14 @@ struct TorrentDetailView: View {
         }
     }
 
-    private func delete(_ deleteFiles: Bool) {
+    private func delete(_ deleteFiles: Bool, library: Bool = false) {
         Task {
             do {
-                try await QBitApi.shared.deleteTorrent(hash, deleteFiles: deleteFiles)
+                if library {
+                    try await QBitApi.shared.deleteWithLibrary([hash])
+                } else {
+                    try await QBitApi.shared.deleteTorrent(hash, deleteFiles: deleteFiles)
+                }
                 await MainActor.run { dismiss() }
             } catch {
                 await MainActor.run {
