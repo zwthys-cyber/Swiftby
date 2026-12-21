@@ -20,11 +20,9 @@ struct AddTorrentView: View {
     @State private var linkText = ""
     @State private var selectedFileURL: URL?
     @State private var selectedFileData: Data?
-    // 记住上次填写的分类/标签/保存路径，下次打开自动带出
-    @AppStorage("orbix.addTorrent.category") private var category = ""
-    @AppStorage("orbix.addTorrent.tags") private var tags = ""
-    @AppStorage("orbix.addTorrent.savePath") private var savePath = ""
-    @State private var addPaused = false
+    @State private var category = ""
+    @State private var tags = ""
+    @State private var savePath = ""
     @State private var isSubmitting = false
     @State private var showFilePicker = false
     @State private var showError = false
@@ -53,18 +51,12 @@ struct AddTorrentView: View {
             .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $showFilePicker) {
                 DocumentPickerView { url in
-                    do {
-                        let data = try Data(contentsOf: url)
+                    if let data = try? Data(contentsOf: url) {
                         withAnimation(.default) {
                             selectedFileURL = url
                             selectedFileData = data
                         }
                         AppHaptics.success()
-                    } catch {
-                        AppHaptics.error()
-                        lastError = String(format: String(localized: "读取种子文件失败：%@", bundle: .module, comment: "Torrent file read failed"),
-                                           FriendlyError.message(for: error))
-                        showError = true
                     }
                     showFilePicker = false
                 } onDismiss: {
@@ -106,7 +98,7 @@ struct AddTorrentView: View {
     }
 
     private var linkInputSection: some View {
-        Section {
+        Section(OrbixStrings.labelMagnetURL) {
             ZStack(alignment: .topLeading) {
                 TextEditor(text: $linkText)
                     .font(.system(.subheadline, design: .monospaced))
@@ -121,16 +113,6 @@ struct AddTorrentView: View {
                         .allowsHitTesting(false)
                 }
             }
-            if !invalidLinkLines.isEmpty {
-                Label(String(localized: "有行不是 magnet 或 http(s) 链接，请检查后重试（每行一个链接）。", bundle: .module, comment: "Invalid magnet line hint"),
-                      systemImage: "exclamationmark.triangle.fill")
-                    .font(.footnote)
-                    .foregroundStyle(.orange)
-            }
-        } header: {
-            Text(OrbixStrings.labelMagnetURL)
-        } footer: {
-            Text(String(localized: "粘贴 magnet:?xt=… 磁力链接或 .torrent 的 http(s) 链接，每行一个，可一次添加多个。", bundle: .module, comment: "Magnet format hint"))
         }
     }
 
@@ -176,7 +158,7 @@ struct AddTorrentView: View {
     }
 
     private var optionsSection: some View {
-        Section {
+        Section(OrbixStrings.sectionAdvancedOptions) {
             LabeledContent(OrbixStrings.phCategoryPlaceholder) {
                 TextField(String(localized: "可选", bundle: .module, comment: "Optional"), text: $category)
                     .multilineTextAlignment(.trailing)
@@ -193,32 +175,12 @@ struct AddTorrentView: View {
                     .textInputAutocapitalization(.never)
                     .disableAutocorrection(true)
             }
-            Toggle(String(localized: "添加后暂停", bundle: .module, comment: "Add paused"), isOn: $addPaused)
-        } header: {
-            Text(OrbixStrings.sectionAdvancedOptions)
-        } footer: {
-            Text(String(localized: "分类、标签和保存路径会记住上次填写的内容，下次添加时自动带出；清空即可恢复默认。", bundle: .module, comment: "Remember add options hint"))
-        }
-    }
-
-    private var linkLines: [String] {
-        linkText
-            .components(separatedBy: .newlines)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-    }
-
-    /// 每行须是 magnet 链接或 http(s) 种子链接
-    private var invalidLinkLines: [String] {
-        linkLines.filter { line in
-            let lower = line.lowercased()
-            return !(lower.hasPrefix("magnet:?") || lower.hasPrefix("http://") || lower.hasPrefix("https://"))
         }
     }
 
     private var canSubmit: Bool {
         switch mode {
-        case .link: return !linkLines.isEmpty && invalidLinkLines.isEmpty
+        case .link: return !linkText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         case .file: return selectedFileData != nil
         }
     }
@@ -231,12 +193,15 @@ struct AddTorrentView: View {
             do {
                 switch mode {
                 case .link:
+                    let urls = linkText
+                        .components(separatedBy: .newlines)
+                        .map { $0.trimmingCharacters(in: .whitespaces) }
+                        .filter { !$0.isEmpty }
                     let _ = try await QBitApi.shared.addMagnet(
-                        linkLines,
+                        urls,
                         category: category.isEmpty ? nil : category,
                         tags: tags.isEmpty ? nil : tags,
-                        savePath: savePath.isEmpty ? nil : savePath,
-                        paused: addPaused
+                        savePath: savePath.isEmpty ? nil : savePath
                     )
                 case .file:
                     if let data = selectedFileData, let url = selectedFileURL {
@@ -245,8 +210,7 @@ struct AddTorrentView: View {
                             filename: url.lastPathComponent,
                             category: category.isEmpty ? nil : category,
                             tags: tags.isEmpty ? nil : tags,
-                            savePath: savePath.isEmpty ? nil : savePath,
-                            paused: addPaused
+                            savePath: savePath.isEmpty ? nil : savePath
                         )
                     }
                 }

@@ -13,9 +13,6 @@ struct StatsView: View {
     @State private var refreshInFlight = false
     @State private var storageUpdatedAt: Date?
     @State private var storageRequestedAt = Date.distantPast
-    /// 最近一次刷新失败原因；已有数据时保留旧数据并在顶部横幅提示
-    @State private var loadError: String?
-    @State private var hasLoadedOnce = false
     @Environment(\.scenePhase) private var scenePhase
 
     private let timer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
@@ -23,32 +20,11 @@ struct StatsView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if firstLoad && loadError == nil {
+                if firstLoad {
                     ProgressView()
                         .controlSize(.large)
-                } else if !hasLoadedOnce, let loadError {
-                    EmptyStateView(
-                        icon: "wifi.exclamationmark",
-                        title: String(localized: "加载失败", bundle: .module, comment: "Load failed"),
-                        subtitle: loadError,
-                        actionTitle: OrbixStrings.btnRetry,
-                        action: { firstLoad = true; loadError = nil; refresh() }
-                    )
                 } else {
                     List {
-                        if let loadError {
-                            Section {
-                                HStack(spacing: 8) {
-                                    Image(systemName: "exclamationmark.triangle.fill")
-                                        .foregroundStyle(.orange)
-                                    Text(loadError)
-                                        .font(.footnote)
-                                    Spacer(minLength: 0)
-                                    Button(OrbixStrings.btnRetry) { refresh() }
-                                        .font(.footnote.weight(.semibold))
-                                }
-                            }
-                        }
                         speedSection
                         historySection
                         sessionSection
@@ -57,7 +33,6 @@ struct StatsView: View {
                         serverSection
                     }
                     .listStyle(.insetGrouped)
-                    .refreshable { refresh() }
                     .transaction { t in
                         if !firstLoad && !isLoading {
                             t.disablesAnimations = true
@@ -277,16 +252,11 @@ struct StatsView: View {
                     serverVersion = ver ?? ""
                     isLoading = false
                     firstLoad = false
-                    hasLoadedOnce = true
-                    loadError = nil
                 }
             } catch {
                 await MainActor.run {
                     isLoading = false
                     firstLoad = false
-                    // 保留旧数据，只更新错误横幅
-                    loadError = String(format: String(localized: "刷新统计失败：%@", bundle: .module, comment: "Stats refresh failed"),
-                                       FriendlyError.message(for: error))
                 }
             }
         }
