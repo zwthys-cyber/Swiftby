@@ -204,7 +204,14 @@ struct SettingsView: View {
             Toggle(String(localized: "应用锁", comment: "App lock"), isOn: $appLock.isEnabled)
 
             if appLock.isEnabled {
-                Text(String(localized: "切到后台 \(Int(AppConstants.lockGracePeriod)) 秒后自动锁定", comment: "Auto-lock hint"))
+                Picker(String(localized: "锁定宽限", comment: "Lock grace period"),
+                       selection: $appLock.grace) {
+                    ForEach(AppLockGrace.allCases) { grace in
+                        Text(grace.label).tag(grace)
+                    }
+                }
+                Text(String(localized: "只锁定发现与下载页，Jellyfin 首页与播放不受影响；切到后台超过宽限后需重新验证。",
+                            comment: "App lock scope hint"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

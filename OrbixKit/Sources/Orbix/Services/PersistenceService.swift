@@ -49,6 +49,12 @@ final class PersistenceService {
         set { defaults.set(newValue, forKey: "app_lock_face_id") }
     }
 
+    /// 切后台后多久锁定 Orbix（秒）；未设置时默认 1 分钟
+    var appLockGraceSeconds: Int {
+        get { defaults.object(forKey: "app_lock_grace_seconds") as? Int ?? AppLockGrace.oneMinute.rawValue }
+        set { defaults.set(newValue, forKey: "app_lock_grace_seconds") }
+    }
+
     // MARK: - Radarr
     var radarrName: String {
         get { defaults.string(forKey: "radarr_name") ?? "Radarr" }

@@ -34,7 +34,9 @@ public struct OrbixAccess<Content: View>: View {
 
     public init(@ViewBuilder content: () -> Content) { self.content = content() }
     public var body: some View {
-        AppLockGate { content }.environmentObject(lock)
+        // 应用锁只作用于 Orbix 的发现/下载页（见 OrbixPanel），
+        // 这里仅注入服务，Jellyfin 首页与播放不被锁定。
+        content.environmentObject(lock)
     }
 }
 
@@ -48,8 +50,10 @@ public struct OrbixPanel: View {
     }
 
     public var body: some View {
-        Group {
-            if discovery { MovieDiscoveryView() } else { ContentView() }
+        AppLockGate {
+            Group {
+                if discovery { MovieDiscoveryView() } else { ContentView() }
+            }
         }
         .environment(\.swiftfinLibrary, library)
     }

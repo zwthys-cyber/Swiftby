@@ -20,6 +20,3 @@ enum UpdateConstants {
     static let checkCacheInterval: TimeInterval = 1800
 }
 
-enum AppConstants {
-    static let lockGracePeriod: TimeInterval = 8
-}
