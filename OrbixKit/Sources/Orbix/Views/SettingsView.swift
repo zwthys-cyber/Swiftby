@@ -15,6 +15,7 @@ struct SettingsView: View {
     @State private var serverHttps: Bool = false
 
     @State private var radarrStatus: IntegrationStatus = .notConfigured
+    @State private var prowlarrStatus: IntegrationStatus = .notConfigured
 
     private enum IntegrationStatus: Equatable {
         case notConfigured
@@ -71,6 +72,26 @@ struct SettingsView: View {
                                     .fill(radarrStatus.color)
                                     .frame(width: 8, height: 8)
                                 Text(radarrStatus.label)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    NavigationLink {
+                        ProwlarrSettingsView()
+                    } label: {
+                        HStack {
+                            Label {
+                                Text("Prowlarr")
+                            } icon: {
+                                Image(systemName: "magnifyingglass.circle")
+                                    .foregroundStyle(.purple)
+                            }
+                            Spacer()
+                            HStack(spacing: 5) {
+                                Circle()
+                                    .fill(prowlarrStatus.color)
+                                    .frame(width: 8, height: 8)
+                                Text(prowlarrStatus.label)
                                     .foregroundStyle(.secondary)
                             }
                         }
@@ -336,6 +357,14 @@ struct SettingsView: View {
             if radarr.isConfigured {
                 let ok = (try? await RadarrApi.shared.systemStatus(config: radarr)) != nil
                 await MainActor.run { radarrStatus = ok ? .connected : .failed }
+            }
+        }
+        let prowlarr = ArrInstanceConfig.load(.prowlarr)
+        prowlarrStatus = prowlarr.isConfigured ? .checking : .notConfigured
+        Task {
+            if prowlarr.isConfigured {
+                let ok = (try? await ProwlarrApi.shared.systemStatus(config: prowlarr)) != nil
+                await MainActor.run { prowlarrStatus = ok ? .connected : .failed }
             }
         }
 

@@ -3,19 +3,19 @@ import UIKit
 
 enum SearchSource: String, CaseIterable {
     case radarr
-    case ppv141
+    case prowlarr
 
     var displayName: String {
         switch self {
         case .radarr: return "Radarr"
-        case .ppv141: return "141PPV"
+        case .prowlarr: return "Prowlarr"
         }
     }
 
     var icon: String {
         switch self {
         case .radarr: return "movieclapper"
-        case .ppv141: return "network"
+        case .prowlarr: return "magnifyingglass"
         }
     }
 }
@@ -74,11 +74,11 @@ struct MainTabView: View {
                                 .allowsHitTesting(searchMode.source == .radarr)
                                 .accessibilityHidden(searchMode.source != .radarr)
                         }
-                        if visitedSearchSources.contains(.ppv141) {
-                            SearchView(isActive: selectedTab == 2 && searchMode.source == .ppv141)
-                                .opacity(searchMode.source == .ppv141 ? 1 : 0)
-                                .allowsHitTesting(searchMode.source == .ppv141)
-                                .accessibilityHidden(searchMode.source != .ppv141)
+                        if visitedSearchSources.contains(.prowlarr) {
+                            SearchView(isActive: selectedTab == 2 && searchMode.source == .prowlarr)
+                                .opacity(searchMode.source == .prowlarr ? 1 : 0)
+                                .allowsHitTesting(searchMode.source == .prowlarr)
+                                .accessibilityHidden(searchMode.source != .prowlarr)
                         }
                     }
                 }

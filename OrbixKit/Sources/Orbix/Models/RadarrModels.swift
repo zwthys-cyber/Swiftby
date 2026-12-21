@@ -78,6 +78,7 @@ struct RadarrConfig: Equatable {
         var path = components.path
         while path.hasSuffix("/") { path.removeLast() }
         if path.hasSuffix("/api/v3") { path.removeLast("/api/v3".count) }
+        if path.hasSuffix("/api/v1") { path.removeLast("/api/v1".count) }
         while path.hasSuffix("/") { path.removeLast() }
         components.path = path
 

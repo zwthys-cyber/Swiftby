@@ -1,334 +1,259 @@
 import SwiftUI
 
+/// 种子搜索：走 Prowlarr 搜索 API，复用服务器上已配置的全部索引器。
+/// （旧版单站 HTML 抓取已移除。）
 struct SearchView: View {
-    /// 分段保活后重新可见时按原 onAppear 逻辑刷新
+    /// 分段保活后重新可见时刷新配置状态
     var isActive: Bool = true
     @State private var query = ""
-    @State private var results: [ScrapedTorrent] = []
-    @State private var allResults: [ScrapedTorrent] = []
+    @State private var category: ProwlarrSearchCategory = .all
+    @State private var results: [ProwlarrRelease] = []
     @State private var isLoading = false
-    @State private var isLoadingMore = false
     @State private var state: SearchState = .idle
     @State private var bookmarks: Set<String> = []
-    @State private var selectedTorrent: ScrapedTorrent?
-    @State private var showMediaViewer = false
-    @State private var mediaViewerIndex = 0
-    @State private var currentPage = 1
-    @State private var hasMorePages = true
     @State private var showingBookmarks = false
-    @State private var lastLoadTime: Date = .distantPast
+    @State private var selectedRelease: ProwlarrRelease?
+    @State private var isConfigured = ArrInstanceConfig.load(.prowlarr).isConfigured
     @State private var showAddedToast = false
     @State private var showAddFailedToast = false
+    @State private var searchTask: Task<Void, Never>?
 
     enum SearchState { case idle, loading, results, empty, error(String) }
-
-    @State private var searchTask: Task<Void, Never>?
 
     var body: some View {
         NavigationStack {
             Group {
-                switch state {
-                case .idle: idleView
-                case .loading: loadingView
-                case .results: resultsView
-                case .empty: emptyHint(OrbixStrings.errNoSearchResults, icon: "magnifyingglass")
-                case .error(let m): emptyHint(m, icon: "exclamationmark.triangle", isError: true)
+                if !isConfigured {
+                    notConfiguredView
+                } else {
+                    switch state {
+                    case .idle: idleView
+                    case .loading: loadingView
+                    case .results: resultsView
+                    case .empty:
+                        ContentUnavailableView.search(text: query)
+                    case .error(let message):
+                        ContentUnavailableView {
+                            Label(String(localized: "搜索失败", comment: "Search failed"),
+                                  systemImage: "exclamationmark.triangle")
+                        } description: {
+                            Text(message)
+                        } actions: {
+                            Button(String(localized: "重试", comment: "Retry")) { debounceSearch(immediate: true) }
+                                .buttonStyle(.borderedProminent)
+                        }
+                    }
                 }
             }
-            .navigationTitle(OrbixStrings.navSearch)
+            .navigationTitle("Prowlarr")
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     SearchSourceMenu()
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button {
-                        AppHaptics.light()
-                        withAnimation(.none) { showingBookmarks.toggle() }
-                    } label: {
-                        Image(systemName: showingBookmarks ? "heart.fill" : (bookmarks.isEmpty ? "heart" : "heart.fill"))
+                    HStack(spacing: 16) {
+                        Button {
+                            AppHaptics.light()
+                            showingBookmarks.toggle()
+                        } label: {
+                            Image(systemName: showingBookmarks ? "heart.fill" : "heart")
+                        }
+                        .accessibilityLabel(String(localized: "只看收藏", comment: "Bookmarks only"))
+                        NavigationLink { ProwlarrSettingsView() } label: {
+                            Image(systemName: "gearshape")
+                        }
+                        .accessibilityLabel(String(localized: "Prowlarr 设置", comment: "Prowlarr settings"))
                     }
-                    .accessibilityLabel(OrbixStrings.navSearch)
-                    .id("bookmark_\(bookmarks.hashValue)_\(showingBookmarks)")
                 }
             }
-            .onAppear {
-                loadBookmarks()
-                let stale = Date().timeIntervalSince(lastLoadTime) > 300
-                if allResults.isEmpty || stale { loadLatest() }
+            .searchable(
+                text: $query,
+                placement: .navigationBarDrawer(displayMode: .always),
+                prompt: Text(String(localized: "种子名称", comment: "Torrent name"))
+            )
+            .onChange(of: query) { _, _ in debounceSearch() }
+            .onChange(of: category) { _, _ in
+                if !query.trimmingCharacters(in: .whitespaces).isEmpty {
+                    debounceSearch(immediate: true)
+                }
             }
+            .onAppear { refreshConfig() }
             .onChange(of: isActive) { _, active in
-                guard active else { return }
-                loadBookmarks()
-                let stale = Date().timeIntervalSince(lastLoadTime) > 300
-                if allResults.isEmpty || stale { loadLatest() }
+                if active { refreshConfig() }
             }
-            .sheet(item: $selectedTorrent) { TorrentDetailSheet(torrent: $0, bookmarks: $bookmarks, onChanged: saveBookmarks) }
-            .fullScreenCover(isPresented: $showMediaViewer) {
-                let imgs = results.map { $0.thumbnail ?? "" }.filter { !$0.isEmpty }
-                if !imgs.isEmpty {
-                    MediaViewer(images: imgs, initialIndex: mediaViewerIndex)
+            .sheet(item: $selectedRelease) { release in
+                ProwlarrReleaseSheet(release: release,
+                                     isBookmarked: bookmarks.contains(release.id)) {
+                    toggleBookmark(release)
                 }
             }
-            .toast(isPresented: $showAddedToast, type: .success, message: String(localized: "已添加到下载队列", comment: "Added to download queue"))
-            .toast(isPresented: $showAddFailedToast, type: .error, message: String(localized: "添加失败", comment: "Add failed"))
+            .toast(isPresented: $showAddedToast, type: .success,
+                   message: String(localized: "已添加到下载队列", comment: "Added to download queue"))
+            .toast(isPresented: $showAddFailedToast, type: .error,
+                   message: String(localized: "添加失败", comment: "Add failed"))
         }
     }
 
-    // MARK: - Idle / Trending
+    private var notConfiguredView: some View {
+        ContentUnavailableView {
+            Label(String(localized: "先连接 Prowlarr", comment: "Connect Prowlarr first"),
+                  systemImage: "magnifyingglass.circle")
+        } description: {
+            Text(String(localized: "填写 Prowlarr 地址和 API Key，即可通过它已配置的全部索引器搜索种子，结果可直接添加到 qBittorrent。",
+                        comment: "Prowlarr not configured hint"))
+        } actions: {
+            NavigationLink(String(localized: "配置 Prowlarr", comment: "Configure Prowlarr")) {
+                ProwlarrSettingsView()
+            }
+            .buttonStyle(.borderedProminent)
+        }
+    }
+
+    private var categoryPicker: some View {
+        Picker(String(localized: "分类", comment: "Category"), selection: $category) {
+            ForEach(ProwlarrSearchCategory.allCases) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented)
+    }
+
     private var idleView: some View {
         List {
             Section {
-                if results.isEmpty {
-                    loadingPlaceholderRows
-                } else {
-                    torrentRows(results)
+                categoryPicker
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                ContentUnavailableView {
+                    Label(String(localized: "搜索种子", comment: "Search torrents"),
+                          systemImage: "magnifyingglass")
+                } description: {
+                    Text(String(localized: "输入名称，通过 Prowlarr 的索引器搜索；结果按做种数排序。",
+                                comment: "Prowlarr search hint"))
                 }
-            } header: {
-                VStack(alignment: .leading, spacing: 4) {
-                    Label(OrbixStrings.msgBrowseHot, systemImage: "flame.fill")
-                    Text(OrbixStrings.msgSearchSuggestion)
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                }
+                .listRowBackground(Color.clear)
             }
         }
         .listStyle(.insetGrouped)
-        .refreshable { await refreshSearch() }
     }
 
-    // MARK: - Loading
     private var loadingView: some View {
         List {
             Section {
-                loadingPlaceholderRows
-            } header: {
-                HStack(spacing: 8) {
+                categoryPicker
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                HStack(spacing: 10) {
                     ProgressView()
-                    Text(OrbixStrings.msgFetchingLatest)
+                    Text(String(localized: "正在通过索引器搜索，可能需要几十秒…",
+                                comment: "Searching indexers"))
+                        .foregroundStyle(.secondary)
                 }
             }
         }
         .listStyle(.insetGrouped)
     }
 
-    // MARK: - Results
-    private var displayResults: [ScrapedTorrent] {
-        showingBookmarks ? results.filter { bookmarks.contains($0.code) } : results
-    }
-
-    private var sections: [(date: String, items: [ScrapedTorrent])] {
-        // 按 ISO 日期 (yyyy-MM-dd) 分组排序，站点显示格式 "Jul. 6, 2026" 无法字符串比较
-        let grouped = Dictionary(grouping: displayResults, by: { $0.dateISO ?? $0.date })
-        return grouped.keys.sorted(by: >).compactMap { key in
-            grouped[key].map { items in
-                (items.first?.date.isEmpty == false ? items.first!.date : key, items)
-            }
-        }
+    private var displayResults: [ProwlarrRelease] {
+        showingBookmarks ? results.filter { bookmarks.contains($0.id) } : results
     }
 
     private var resultsView: some View {
         List {
+            Section {
+                categoryPicker
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+            }
             if showingBookmarks && displayResults.isEmpty {
                 ContentUnavailableView(OrbixStrings.msgNoBookmarked, systemImage: "heart.slash")
                     .listRowBackground(Color.clear)
             }
-
-            ForEach(sections, id: \.date) { section in
-                Section(section.date) {
-                    torrentRows(section.items)
+            Section {
+                ForEach(displayResults) { release in
+                    ProwlarrReleaseRow(release: release, isBookmarked: bookmarks.contains(release.id))
+                        .contentShape(Rectangle())
+                        .onTapGesture { selectedRelease = release }
+                        .contextMenu { contextMenu(release) }
                 }
-            }
-
-            if !results.isEmpty, !showingBookmarks {
-                Section {
-                    HStack {
-                        Spacer()
-                        if isLoadingMore {
-                            ProgressView()
-                        } else if hasMorePages {
-                            Color.clear.frame(height: 1).onAppear { loadMore() }
-                        } else {
-                            Text(OrbixStrings.msgAllLoaded)
-                                .font(.caption)
-                                .foregroundStyle(.tertiary)
-                        }
-                        Spacer()
-                    }
-                    .listRowBackground(Color.clear)
-                }
+            } header: {
+                Text(String(format: OrbixStrings.miscCountResults, displayResults.count))
             }
         }
         .listStyle(.insetGrouped)
-        .refreshable { await refreshSearch() }
-        .animation(.none, value: results.count)
+        .refreshable { await runSearch() }
     }
-
-    // MARK: - Rows
 
     @ViewBuilder
-    private func torrentRows(_ items: [ScrapedTorrent]) -> some View {
-        ForEach(items) { torrent in
-            ScrapedTorrentRow(torrent: torrent, isBookmarked: bookmarks.contains(torrent.code))
-                .contentShape(Rectangle())
-                .onTapGesture { selectedTorrent = torrent }
-                .contextMenu { cardContextMenu(torrent) }
+    private func contextMenu(_ release: ProwlarrRelease) -> some View {
+        Button { addToQueue(release) } label: {
+            Label(OrbixStrings.btnAddToQueue, systemImage: "square.and.arrow.down")
         }
-    }
-
-    // MARK: - Loading Placeholder
-    private var loadingPlaceholderRows: some View {
-        ForEach(0..<6, id: \.self) { _ in
-            HStack(spacing: 16) {
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(Color(.systemGray5))
-                    .frame(width: 52, height: 52)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Placeholder Title")
-                    Text("Placeholder subtitle text")
-                        .font(.footnote)
-                }
-                Spacer()
-            }
-            .redacted(reason: .placeholder)
+        Button { toggleBookmark(release) } label: {
+            Label(bookmarks.contains(release.id) ? OrbixStrings.miscUnbookmark : OrbixStrings.miscBookmark,
+                  systemImage: bookmarks.contains(release.id) ? "heart.fill" : "heart")
         }
-    }
-
-    // MARK: - Context Menu
-    private func cardContextMenu(_ torrent: ScrapedTorrent) -> some View {
-        Group {
-            Button { addMagnet(torrent) } label: { Label(OrbixStrings.btnAddToQueue, systemImage: "square.and.arrow.down") }
-            Button { toggleBookmark(torrent) } label: {
-                Label(bookmarks.contains(torrent.code) ? OrbixStrings.miscUnbookmark : OrbixStrings.miscBookmark,
-                      systemImage: bookmarks.contains(torrent.code) ? "heart.fill" : "heart")
+        if let link = release.downloadLink {
+            Button { UIPasteboard.general.string = link } label: {
+                Label(OrbixStrings.btnCopyMagnet, systemImage: "doc.on.doc")
             }
-            Button { UIPasteboard.general.string = torrent.magnet } label: { Label(OrbixStrings.btnCopyMagnet, systemImage: "doc.on.doc") }
         }
     }
 
     // MARK: - Data
-    private func loadLatest() {
-        Task {
-            state = .loading
-            currentPage = 5
-            hasMorePages = true
-            do {
-                let items = try await TorrentSearchService.shared.newTorrents(pages: 5, startPage: 1)
-                await MainActor.run {
-                    allResults = items
-                    results = items
-                    lastLoadTime = Date()
-                    state = items.isEmpty ? .idle : .results
-                }
-            } catch {
-                await MainActor.run { state = .idle }
-            }
-        }
+
+    private func refreshConfig() {
+        isConfigured = ArrInstanceConfig.load(.prowlarr).isConfigured
+        bookmarks = Set(PersistenceService.shared.loadBookmarks())
     }
 
-    private func debounceSearch() {
+    private func debounceSearch(immediate: Bool = false) {
         searchTask?.cancel()
-        guard !query.trimmingCharacters(in: .whitespaces).isEmpty else {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else {
             results = []
-            allResults = []
-            showingBookmarks = false
-            loadLatest()
+            state = .idle
+            isLoading = false
             return
         }
+        guard isConfigured else { return }
         searchTask = Task {
-            try? await Task.sleep(nanoseconds: 400_000_000)
-            if !Task.isCancelled { await runSearch() }
+            if !immediate {
+                try? await Task.sleep(nanoseconds: 500_000_000)
+            }
+            guard !Task.isCancelled else { return }
+            await runSearch()
         }
     }
 
-    private func runSearch() async {
-        let q = query.trimmingCharacters(in: .whitespaces)
-        if q.isEmpty { await MainActor.run { state = .idle }; return }
-
-        await MainActor.run { state = .loading; hasMorePages = true }
+    @Sendable private func runSearch() async {
+        let q = await MainActor.run { query.trimmingCharacters(in: .whitespaces) }
+        guard !q.isEmpty else { return }
+        let category = await MainActor.run { self.category }
+        await MainActor.run {
+            isLoading = true
+            state = .loading
+        }
         do {
-            let items = try await TorrentSearchService.shared.search(query: q, pages: 5, startPage: 1)
+            let items = try await ProwlarrApi.shared.search(query: q, category: category)
+            guard !Task.isCancelled else { return }
             await MainActor.run {
-                allResults = items
                 results = items
-                currentPage = 5
-                lastLoadTime = Date()
+                isLoading = false
                 state = items.isEmpty ? .empty : .results
             }
         } catch {
-            await MainActor.run { state = .error(error.localizedDescription) }
-        }
-    }
-
-    @Sendable private func refreshSearch() async {
-        let q = query.trimmingCharacters(in: .whitespaces)
-        do {
-            let items: [ScrapedTorrent]
-            if q.isEmpty {
-                items = try await TorrentSearchService.shared.newTorrents(pages: 5, startPage: 1)
-            } else {
-                items = try await TorrentSearchService.shared.search(query: q, pages: 5, startPage: 1)
-            }
+            guard !Task.isCancelled else { return }
             await MainActor.run {
-                let existingCodes = Set(results.map(\.code))
-                let newItems = items.filter { !existingCodes.contains($0.code) }
-                var t = Transaction()
-                t.disablesAnimations = true
-                withTransaction(t) {
-                    if !newItems.isEmpty {
-                        results = newItems + results
-                        allResults = newItems + allResults
-                    }
-                    lastLoadTime = Date()
-                    currentPage = 5
-                    hasMorePages = true
-                }
-            }
-        } catch {
-#if DEBUG
-            print("[SearchView] refreshSearch error: \(error)")
-#endif
-        }
-    }
-
-    private func loadMore() {
-        guard !isLoadingMore, hasMorePages else { return }
-        isLoadingMore = true
-        let q = query.trimmingCharacters(in: .whitespaces)
-        let nextPage = currentPage + 1
-        Task {
-            do {
-                let items: [ScrapedTorrent]
-                if q.isEmpty {
-                    items = try await TorrentSearchService.shared.newTorrents(pages: 1, startPage: nextPage)
-                } else {
-                    items = try await TorrentSearchService.shared.search(query: q, pages: 1, startPage: nextPage)
-                }
-                await MainActor.run {
-                    if items.isEmpty {
-                        hasMorePages = false
-                    } else {
-                        let existingCodes = Set(results.map(\.code))
-                        let newItems = items.filter { !existingCodes.contains($0.code) }
-                        if newItems.isEmpty {
-                            hasMorePages = false
-                        } else {
-                            allResults.append(contentsOf: newItems)
-                            results.append(contentsOf: newItems)
-                            currentPage = nextPage
-                        }
-                    }
-                    isLoadingMore = false
-                }
-            } catch {
-                await MainActor.run { isLoadingMore = false }
+                isLoading = false
+                state = .error(error.localizedDescription)
             }
         }
     }
 
-    private func addMagnet(_ torrent: ScrapedTorrent) {
+    private func addToQueue(_ release: ProwlarrRelease) {
+        guard let link = release.downloadLink else { return }
         Task {
             do {
-                _ = try await QBitApi.shared.addMagnet([torrent.magnet])
+                _ = try await QBitApi.shared.addMagnet([link])
                 await MainActor.run {
                     AppHaptics.success()
                     showAddedToast = true
@@ -346,24 +271,175 @@ struct SearchView: View {
         }
     }
 
-    private func toggleBookmark(_ torrent: ScrapedTorrent) {
-        if bookmarks.contains(torrent.code) { bookmarks.remove(torrent.code) }
-        else { bookmarks.insert(torrent.code) }
-        saveBookmarks()
-    }
-
-    private func loadBookmarks() {
-        bookmarks = Set(PersistenceService.shared.loadBookmarks())
-    }
-
-    private func saveBookmarks() {
+    private func toggleBookmark(_ release: ProwlarrRelease) {
+        if bookmarks.contains(release.id) { bookmarks.remove(release.id) }
+        else { bookmarks.insert(release.id) }
         PersistenceService.shared.saveBookmarks(Array(bookmarks))
     }
+}
 
-    // MARK: - Empty / Error
-    private func emptyHint(_ text: String, icon: String, isError: Bool = false) -> some View {
-        ContentUnavailableView {
-            Label(text, systemImage: icon)
+private struct ProwlarrReleaseRow: View {
+    let release: ProwlarrRelease
+    let isBookmarked: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "arrow.down.circle")
+                .font(.title3)
+                .foregroundStyle(.purple)
+                .frame(width: 32, height: 32)
+                .background(Color.purple.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                .overlay(alignment: .topLeading) {
+                    if isBookmarked {
+                        Image(systemName: "heart.fill")
+                            .font(.system(size: 9))
+                            .foregroundStyle(.red)
+                            .offset(x: -4, y: -4)
+                    }
+                }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(release.title)
+                    .font(.subheadline.weight(.medium))
+                    .lineLimit(2)
+                HStack(spacing: 10) {
+                    if let size = release.size, size > 0 {
+                        Text(formatBytes(size))
+                    }
+                    if let seeders = release.seeders {
+                        HStack(spacing: 2) {
+                            Image(systemName: "arrow.up")
+                            Text("\(seeders)")
+                        }
+                        .foregroundStyle(seeders > 0 ? Color.green : Color.secondary)
+                    }
+                    if let leechers = release.leechers {
+                        HStack(spacing: 2) {
+                            Image(systemName: "arrow.down")
+                            Text("\(leechers)")
+                        }
+                    }
+                    if let indexer = release.indexer, !indexer.isEmpty {
+                        Text(indexer).lineLimit(1)
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.tertiary)
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(release.title)
+    }
+}
+
+private struct ProwlarrReleaseSheet: View {
+    let release: ProwlarrRelease
+    let isBookmarked: Bool
+    let onToggleBookmark: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var showAddedToast = false
+    @State private var showAddFailedToast = false
+    @State private var isAdding = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Text(release.title)
+                        .font(.headline)
+                    if let size = release.size, size > 0 {
+                        LabeledContent(String(localized: "大小", comment: "Size"), value: formatBytes(size))
+                    }
+                    if let seeders = release.seeders {
+                        LabeledContent(String(localized: "做种 / 下载", comment: "Seeders / leechers"),
+                                       value: "\(seeders) / \(release.leechers ?? 0)")
+                    }
+                    if let indexer = release.indexer, !indexer.isEmpty {
+                        LabeledContent(String(localized: "索引器", comment: "Indexer"), value: indexer)
+                    }
+                    if let date = release.publishDateValue {
+                        LabeledContent(String(localized: "发布日期", comment: "Publish date"),
+                                       value: date.formatted(date: .abbreviated, time: .omitted))
+                    }
+                    if let infoHash = release.infoHash, !infoHash.isEmpty {
+                        LabeledContent("Info Hash") {
+                            Text(infoHash)
+                                .font(.system(.caption, design: .monospaced))
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+                    }
+                }
+                Section {
+                    Button {
+                        addToQueue()
+                    } label: {
+                        HStack {
+                            Label(OrbixStrings.btnAddToQueue, systemImage: "square.and.arrow.down")
+                                .fontWeight(.semibold)
+                            Spacer()
+                            if isAdding { ProgressView().controlSize(.small) }
+                        }
+                    }
+                    .disabled(isAdding || release.downloadLink == nil)
+                    if let link = release.downloadLink {
+                        Button {
+                            UIPasteboard.general.string = link
+                            AppHaptics.success()
+                        } label: {
+                            Label(OrbixStrings.btnCopyMagnet, systemImage: "doc.on.doc")
+                        }
+                    }
+                }
+            }
+            .listStyle(.insetGrouped)
+            .navigationTitle(String(localized: "种子详情", comment: "Torrent detail"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(OrbixStrings.btnClose) { dismiss() }
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button { onToggleBookmark() } label: {
+                        Image(systemName: isBookmarked ? "heart.fill" : "heart")
+                            .foregroundStyle(isBookmarked ? Color.red : Color.secondary)
+                    }
+                    .accessibilityLabel(OrbixStrings.miscBookmark)
+                }
+            }
+        }
+        .toast(isPresented: $showAddedToast, type: .success,
+               message: String(localized: "已添加到下载队列", comment: "Added to download queue"))
+        .toast(isPresented: $showAddFailedToast, type: .error,
+               message: String(localized: "添加失败", comment: "Add failed"))
+    }
+
+    private func addToQueue() {
+        guard let link = release.downloadLink else { return }
+        isAdding = true
+        Task {
+            do {
+                _ = try await QBitApi.shared.addMagnet([link])
+                await MainActor.run {
+                    isAdding = false
+                    AppHaptics.success()
+                    showAddedToast = true
+                }
+                try? await Task.sleep(nanoseconds: 900_000_000)
+                await MainActor.run { dismiss() }
+            } catch {
+                await MainActor.run {
+                    isAdding = false
+                    AppHaptics.error()
+                    showAddFailedToast = true
+                }
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                await MainActor.run { showAddFailedToast = false }
+            }
         }
     }
 }
