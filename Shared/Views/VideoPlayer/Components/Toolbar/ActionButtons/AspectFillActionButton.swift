@@ -18,12 +18,8 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
 
         @ContentBuilder
         var body: some View {
-            Menu(
-                L10n.aspectFill,
-                systemImage: viewState.isVideoEnlarged ?
-                    VideoPlayerActionButton.aspectFill.secondarySystemImage :
-                    VideoPlayerActionButton.aspectFill.systemImage
-            ) {
+            Menu {
+
                 Picker("画面比例", selection: Binding(
                     get: { viewState.aspectMode },
                     set: { viewState.setAspectMode($0) }
@@ -31,6 +27,14 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
                     ForEach(ViewState.AspectMode.allCases) { mode in
                         Text(mode.displayName).tag(mode)
                     }
+                }
+            } label: {
+                Label {
+                    Text(L10n.aspectFill)
+                } icon: {
+                    Image(systemName: viewState.isVideoEnlarged ?
+                        VideoPlayerActionButton.aspectFill.secondarySystemImage :
+                        VideoPlayerActionButton.aspectFill.systemImage)
                 }
             } primaryAction: {
                 viewState.cycleAspectMode()
