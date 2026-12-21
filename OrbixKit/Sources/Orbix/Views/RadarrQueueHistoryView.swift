@@ -46,9 +46,14 @@ struct RadarrQueueHistoryView: View {
 
                     if let errorMessage {
                         Section {
-                            Label(errorMessage, systemImage: "exclamationmark.triangle")
-                                .font(.footnote)
-                                .foregroundStyle(.red)
+                            HStack(spacing: 8) {
+                                Label(errorMessage, systemImage: "exclamationmark.triangle")
+                                    .font(.footnote)
+                                    .foregroundStyle(.red)
+                                Spacer(minLength: 0)
+                                Button(OrbixStrings.btnRetry) { Task { await load() } }
+                                    .font(.footnote.weight(.semibold))
+                            }
                         }
                     }
 
@@ -92,6 +97,13 @@ struct RadarrQueueHistoryView: View {
                     } description: {
                         Text(String(localized: "Radarr 当前没有正在下载或等待导入的电影。", bundle: .module,
                                     comment: "Queue empty hint"))
+                    } actions: {
+                        Button(String(localized: "去发现", bundle: .module, comment: "Go discover")) {
+                            NotificationCenter.default.post(name: Notification.Name("orbix.switchSegment"), object: 2)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        Button(OrbixStrings.btnRetry) { Task { await load() } }
+                            .buttonStyle(.bordered)
                     }
                     .listRowBackground(Color.clear)
                 }
@@ -147,6 +159,9 @@ struct RadarrQueueHistoryView: View {
                     ContentUnavailableView {
                         Label(String(localized: "暂无历史", bundle: .module, comment: "No history"),
                               systemImage: "clock.arrow.circlepath")
+                    } actions: {
+                        Button(String(localized: "刷新", bundle: .module, comment: "Refresh")) { Task { await load() } }
+                            .buttonStyle(.bordered)
                     }
                     .listRowBackground(Color.clear)
                 }

@@ -53,9 +53,27 @@ struct LoginView: View {
     }
 
     private var canConnect: Bool {
-        !isConnecting && normalizedURL != nil && normalizedBackupURL != nil
-            && !username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !password.isEmpty
+        !isConnecting && connectBlockers.isEmpty
+    }
+
+    /// 「保存并连接」不可用时还差什么，显示在按钮下方
+    private var connectBlockers: [String] {
+        var blockers: [String] = []
+        if url.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            blockers.append(String(localized: "服务器地址", bundle: .module, comment: "Server address field"))
+        } else if normalizedURL == nil {
+            blockers.append(String(localized: "地址无效", bundle: .module, comment: "Invalid address"))
+        }
+        if normalizedBackupURL == nil {
+            blockers.append(String(localized: "备用地址无效", bundle: .module, comment: "Invalid backup address"))
+        }
+        if username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            blockers.append(String(localized: "用户名", bundle: .module, comment: "Username field"))
+        }
+        if password.isEmpty {
+            blockers.append(String(localized: "密码", bundle: .module, comment: "Password field"))
+        }
+        return blockers
     }
 
     var body: some View {
@@ -211,6 +229,14 @@ struct LoginView: View {
                     .buttonBorderShape(.roundedRectangle(radius: 16))
                     .disabled(!canConnect)
                     .padding(.top, 24)
+                    if !connectBlockers.isEmpty {
+                        Label(String(format: String(localized: "还差：%@", bundle: .module, comment: "Still missing fields"),
+                                     connectBlockers.joined(separator: "、")),
+                              systemImage: "info.circle")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .padding(.top, 10)
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 12)

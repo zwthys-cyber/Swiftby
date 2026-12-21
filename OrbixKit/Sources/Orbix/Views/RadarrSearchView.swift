@@ -18,7 +18,12 @@ struct RadarrSearchView: View {
                     ContentUnavailableView {
                         Label(String(localized: "未配置 Radarr", bundle: .module, comment: "Radarr not configured"), systemImage: "film.stack")
                     } description: {
-                        Text(String(localized: "请到 设置 → Radarr 填写服务器地址和 API Key", bundle: .module, comment: "Configure Radarr hint"))
+                        Text(String(localized: "填写 Radarr 服务器地址和 API Key 后，即可搜索电影。", bundle: .module, comment: "Configure Radarr hint"))
+                    } actions: {
+                        NavigationLink(String(localized: "配置 Radarr", bundle: .module, comment: "Configure Radarr")) {
+                            RadarrSettingsView()
+                        }
+                        .buttonStyle(.borderedProminent)
                     }
                 } else if isLoading && movies.isEmpty {
                     ProgressView(String(localized: "正在搜索电影…", bundle: .module, comment: "Searching movies"))
@@ -27,6 +32,9 @@ struct RadarrSearchView: View {
                         Label(String(localized: "搜索失败", bundle: .module, comment: "Search failed"), systemImage: "exclamationmark.triangle")
                     } description: {
                         Text(error)
+                    } actions: {
+                        Button(OrbixStrings.btnRetry) { retrySearch() }
+                            .buttonStyle(.borderedProminent)
                     }
                 } else if query.isEmpty {
                     ContentUnavailableView {
@@ -35,7 +43,15 @@ struct RadarrSearchView: View {
                         Text(String(localized: "输入电影名称，通过 Radarr 搜索资源", bundle: .module, comment: "Radarr search hint"))
                     }
                 } else if movies.isEmpty && !isLoading {
-                    ContentUnavailableView.search(text: query)
+                    ContentUnavailableView {
+                        Label(String(format: String(localized: "没有找到「%@」", bundle: .module, comment: "No search results"), query),
+                              systemImage: "magnifyingglass")
+                    } description: {
+                        Text(String(localized: "换个名称试试，或清除搜索。", bundle: .module, comment: "Clear search hint"))
+                    } actions: {
+                        Button(String(localized: "清除搜索", bundle: .module, comment: "Clear search")) { query = "" }
+                            .buttonStyle(.bordered)
+                    }
                 } else {
                     movieList
                 }
@@ -102,6 +118,13 @@ struct RadarrSearchView: View {
             guard !Task.isCancelled else { return }
             await runSearch(q)
         }
+    }
+
+    private func retrySearch() {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else { return }
+        searchTask?.cancel()
+        searchTask = Task { await runSearch(q) }
     }
 
     private func runSearch(_ term: String) async {

@@ -87,17 +87,18 @@ extension QBitApi {
         ])
     }
 
-    func addMagnet(_ urls: [String], category: String? = nil, tags: String? = nil, savePath: String? = nil) async throws -> String? {
+    func addMagnet(_ urls: [String], category: String? = nil, tags: String? = nil, savePath: String? = nil, paused: Bool = false) async throws -> String? {
         var body: [String: String] = ["urls": urls.joined(separator: "\n")]
         if let category, !category.isEmpty { body["category"] = category }
         if let tags, !tags.isEmpty { body["tags"] = tags }
         if let savePath, !savePath.isEmpty { body["savepath"] = savePath }
+        if paused { body["paused"] = "true"; body["stopped"] = "true" }
         let data = try await authedPost("/api/v2/torrents/add", body: body)
         try TorrentAddResponse.validate(data)
         return data.utf8String
     }
 
-    func addTorrent(bytes: Data, filename: String, category: String? = nil, tags: String? = nil, savePath: String? = nil) async throws -> String? {
+    func addTorrent(bytes: Data, filename: String, category: String? = nil, tags: String? = nil, savePath: String? = nil, paused: Bool = false) async throws -> String? {
         let path = "/api/v2/torrents/add"
         let filename = filename.replacingOccurrences(of: "\r", with: "").replacingOccurrences(of: "\n", with: "").replacingOccurrences(of: "\"", with: "_")
 
@@ -118,6 +119,10 @@ extension QBitApi {
         }
         if let savePath = savePath, !savePath.isEmpty {
             appendFormField(&multipartData, boundary: boundary, name: "savepath", value: savePath)
+        }
+        if paused {
+            appendFormField(&multipartData, boundary: boundary, name: "paused", value: "true")
+            appendFormField(&multipartData, boundary: boundary, name: "stopped", value: "true")
         }
 
         multipartData.append("--\(boundary)--\r\n".data(using: .utf8)!)
