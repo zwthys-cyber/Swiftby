@@ -20,6 +20,19 @@ struct VideoZoom {
         self.geometry = geometry
     }
 
+    /// Carry the resting zoom over a geometry change (rotation, resize,
+    /// PiP, supplement-driven viewport change) instead of snapping back
+    /// to fit, which made the picture jump/swing.
+    init(geometry: Geometry?, preserving previous: VideoZoom) {
+        self.geometry = geometry
+        if let geometry, let transform = previous.transform, transform.scale > 1 {
+            restingTransform = Transform(
+                scale: VideoZoom.displayedScale(transform.scale),
+                offset: geometry.constrainedOffset(transform.offset, at: VideoZoom.displayedScale(transform.scale))
+            )
+        }
+    }
+
     var transform: Transform? {
         pinch?.transform ?? restingTransform
     }

@@ -32,8 +32,10 @@ class DirectionalPanGestureRecognizer: UIPanGestureRecognizer {
             case .allButDown where isUp || isHorizontal: ()
             case .horizontal where isHorizontal: ()
             case .vertical where isVertical: ()
-            case .up where isVertical && velocity.y < 0: ()
-            case .down where isVertical && velocity.y > 0: ()
+            // Require clear vertical dominance so a tap with slight
+            // diagonal drift does not start a supplement pan.
+            case .up where velocity.y < 0 && velocity.y.magnitude > velocity.x.magnitude * 1.5: ()
+            case .down where velocity.y > 0 && velocity.y.magnitude > velocity.x.magnitude * 1.5: ()
             case .left where isHorizontal && velocity.x < 0: ()
             case .right where isHorizontal && velocity.x > 0: ()
             default:

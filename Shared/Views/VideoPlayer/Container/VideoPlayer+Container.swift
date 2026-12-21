@@ -720,7 +720,13 @@ extension VideoPlayer {
                 return
             }
 
-            let newOffset = verticalPanGestureStartConstant + translation.y
+            // Deadzone: a tap on pause with slight finger drift must not
+            // drag the supplement (and with it the video frame) around.
+            let deadzone: CGFloat = 28
+            let effectiveTranslationY = translation.y.magnitude <= deadzone
+                ? 0
+                : translation.y - (translation.y > 0 ? deadzone : -deadzone)
+            let newOffset = verticalPanGestureStartConstant + effectiveTranslationY
 
             let clampedOffset = clamp(
                 newOffset,
@@ -773,7 +779,7 @@ extension VideoPlayer {
 
             let offset = didPresent ? -supplementHeight : -dismissedSupplementContainerOffset
             #if os(iOS)
-            withAnimation(.spring(response: viewState.isCompact ? 0.75 : 0.6, dampingFraction: 0.8)) {
+            withAnimation(.spring(response: viewState.isCompact ? 0.75 : 0.6, dampingFraction: 1.0)) {
                 supplementOffset = offset
             }
             #else
@@ -805,8 +811,8 @@ extension VideoPlayer {
             UIView.animate(
                 withDuration: viewState.isCompact ? 0.75 : 0.6,
                 delay: 0,
-                usingSpringWithDamping: 0.8,
-                initialSpringVelocity: 0.4,
+                usingSpringWithDamping: 1.0,
+                initialSpringVelocity: 0,
                 options: .allowUserInteraction
             ) { [weak self] in
                 self?.view.layoutIfNeeded()
@@ -989,12 +995,19 @@ extension VideoPlayer {
             }
             #endif
 
+            let sizeChanged = lastSupplementLayout?.layout.size != layout.size
             lastSupplementLayout = (layout, safeAreaInsets, tabletop)
             if viewState.layoutSize != layout.size {
                 viewState.layoutSize = layout.size
             }
-            cancelSupplementPan()
-            adjustConstraints(isCompact: layout.usesCompactPlayer)
+            // Status-bar/home-indicator safe-area changes (controls
+            // show/hide) must not cancel an in-flight pan or reset the
+            // supplement offset: that resized the video frame and made
+            // the picture swing. Only real size changes re-layout.
+            if sizeChanged {
+                cancelSupplementPan()
+            }
+            adjustConstraints(isCompact: layout.usesCompactPlayer, resetSupplementOffset: sizeChanged)
         }
 
         override func viewSafeAreaInsetsDidChange() {
@@ -1018,7 +1031,7 @@ extension VideoPlayer {
             }
         }
 
-        private func adjustConstraints(isCompact: Bool) {
+        private func adjustConstraints(isCompact: Bool, resetSupplementOffset: Bool = true) {
             let tabletop = tabletopRegion
             let isCompact = isCompact && tabletop == nil
             viewState.isCompact = isCompact
@@ -1042,8 +1055,10 @@ extension VideoPlayer {
             playerView.clipsToBounds = tabletop != nil
             playbackControlsView.clipsToBounds = tabletop != nil
 
-            supplementOffset = viewState
-                .isPresentingSupplement ? -presentedOffset : -dismissedSupplementContainerOffset
+            if resetSupplementOffset || viewState.isPresentingSupplement {
+                supplementOffset = viewState
+                    .isPresentingSupplement ? -presentedOffset : -dismissedSupplementContainerOffset
+            }
             supplementHeight = presentedOffset
 
             playerCompactBottomAnchor.constant = compactPlayerAnchorOffset

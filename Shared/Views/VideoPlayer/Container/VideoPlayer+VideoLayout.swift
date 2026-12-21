@@ -190,8 +190,9 @@ extension VideoPlayer {
                         .animation(.easeInOut(duration: 0.2), value: viewState.aspectMode)
                         .onChange(of: zoomGeometry, initial: true) { _, value in
                             if viewState.zoom.geometry != value {
-                                viewState.resetZoom()
-                                viewState.zoom = VideoZoom(geometry: value)
+                                // Preserve zoom across geometry changes;
+                                // resetting here snapped the picture.
+                                viewState.zoom = VideoZoom(geometry: value, preserving: viewState.zoom)
                             }
                         }
                 }
