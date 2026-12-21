@@ -66,6 +66,8 @@ struct VideoPlayerSettingsView: View {
     #if os(iOS)
     @Default(.VideoPlayer.Transition.automaticPictureInPicture)
     private var automaticPictureInPicture
+    @Default(.VideoPlayer.Transition.pauseOnBackground)
+    private var pauseOnBackground
     #endif
 
     // MARK: - Timestamp Defaults
@@ -109,6 +111,10 @@ struct VideoPlayerSettingsView: View {
         Form(systemImage: "tv") {
             playbackSettings
 
+            audioSettings
+
+            subtitleSettings
+
             #if os(iOS)
             gestureSettings
             #endif
@@ -126,10 +132,6 @@ struct VideoPlayerSettingsView: View {
             supplementSettings
 
             timestampSettings
-
-            audioSettings
-
-            subtitleSettings
         }
         .onFirstAppear {
             viewModel.refresh()
@@ -160,11 +162,20 @@ struct VideoPlayerSettingsView: View {
 
             #if os(iOS)
             Toggle(L10n.automaticPictureInPicture, isOn: $automaticPictureInPicture)
+
+            Toggle(L10n.backgroundPlayback, isOn: Binding(
+                get: { !pauseOnBackground },
+                set: { pauseOnBackground = !$0 }
+            ))
             #endif
         } header: {
             Text(L10n.playback)
         } footer: {
+            #if os(iOS)
+            Text(L10n.hdrOutputMPVFooter + "\n" + L10n.backgroundPlaybackFooter)
+            #else
             Text(L10n.hdrOutputMPVFooter)
+            #endif
         }
     }
 
@@ -173,10 +184,14 @@ struct VideoPlayerSettingsView: View {
     #if os(iOS)
     @ContentBuilder
     private var gestureSettings: some View {
-        Section(L10n.gestures) {
+        Section {
             ChevronButton(L10n.gestures) {
                 router.route(to: .gestureSettings)
             }
+        } header: {
+            Text(L10n.gestures)
+        } footer: {
+            Text(L10n.gesturesFooter)
         }
     }
     #endif
@@ -352,7 +367,7 @@ struct VideoPlayerSettingsView: View {
             ))
 
             Toggle(L10n.rememberTrackSelection, isOn: Binding(
-                get: { viewModel.user.configuration?.isRememberAudioSelections == true },
+                get: { viewModel.user.configuration?.isRememberAudioSelections != false },
                 set: { newValue in
                     updateConfiguration { $0.isRememberAudioSelections = newValue }
                 }
@@ -390,18 +405,12 @@ struct VideoPlayerSettingsView: View {
             ))
 
             Toggle(L10n.rememberTrackSelection, isOn: Binding(
-                get: { viewModel.user.configuration?.isRememberSubtitleSelections == true },
+                get: { viewModel.user.configuration?.isRememberSubtitleSelections != false },
                 set: { newValue in
                     updateConfiguration { $0.isRememberSubtitleSelections = newValue }
                 }
             ))
 
-            Toggle(
-                L10n.forceSubtitleBurnIn,
-                isOn: $forceSubtitleBurnIn
-            )
-        } footer: {
-            Text(L10n.forceSubtitleBurnInMessage)
         } learnMore: {
             LabeledContent(
                 SubtitlePlaybackMode.default,
@@ -435,6 +444,17 @@ struct VideoPlayerSettingsView: View {
             Text(L10n.textStyle)
         } footer: {
             Text(L10n.captionStyleSettingsDescription)
+        }
+
+        Section {
+            Toggle(
+                L10n.forceSubtitleBurnIn,
+                isOn: $forceSubtitleBurnIn
+            )
+        } header: {
+            Text(L10n.advancedTranscoding)
+        } footer: {
+            Text(L10n.forceSubtitleBurnInMessage + "\n" + L10n.forceSubtitleBurnInWarning)
         }
     }
 }

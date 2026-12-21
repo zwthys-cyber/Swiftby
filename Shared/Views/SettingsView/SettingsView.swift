@@ -45,6 +45,7 @@ struct SettingsView: View {
         Form(image: .jellyfinBlobBlue) {
             serverSection
             customizeSection
+            discoveryDownloadsSection
             diagnosticsSection
         }
         #if os(iOS)
@@ -133,13 +134,31 @@ struct SettingsView: View {
 
             ColorPicker(L10n.accentColor, selection: $accentColor, supportsOpacity: false)
 
-            ChevronButton(L10n.advanced) {
+            ChevronButton(L10n.interfaceCustomization) {
                 router.route(to: .customizeSettingsView)
             }
         } header: {
             Text(L10n.customize)
         } footer: {
             Text(L10n.viewsMayRequireRestart)
+        }
+    }
+
+    // MARK: - Discovery / Downloads Hint
+
+    @ContentBuilder
+    private var discoveryDownloadsSection: some View {
+        Section {
+            Label {
+                Text(L10n.discoveryDownloadsSettingsHint)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } icon: {
+                Image(systemName: "sparkles")
+                    .foregroundStyle(.orange)
+            }
+        } header: {
+            Text(L10n.discover + " / " + L10n.downloads)
         }
     }
 

@@ -36,13 +36,13 @@ struct MediaPlaybackContinuation {
         self.seriesID = seriesID
 
         let streams = source.mediaStreams ?? []
-        audio = configuration?.isRememberAudioSelections == true
+        audio = configuration?.isRememberAudioSelections != false
             ? streams.first { $0.type == .audio && $0.index == audioStreamIndex && ($0.index ?? -1) >= 0 }
             : nil
-        subtitle = configuration?.isRememberSubtitleSelections == true
+        subtitle = configuration?.isRememberSubtitleSelections != false
             ? streams.first { $0.type == .subtitle && $0.index == subtitleStreamIndex && ($0.index ?? -1) >= 0 }
             : nil
-        subtitlesOff = configuration?.isRememberSubtitleSelections == true && subtitleStreamIndex == -1
+        subtitlesOff = configuration?.isRememberSubtitleSelections != false && subtitleStreamIndex == -1
 
         guard audio != nil || subtitle != nil || subtitlesOff else { return nil }
     }

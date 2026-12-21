@@ -198,6 +198,20 @@ internal enum L10n {
   internal static let autoDescription = L10n.tr("Localizable", "autoDescription", fallback: "Optimizes playback using default settings for most devices. Some formats may require server transcoding for non-compatible media types.")
   /// Automatic Picture in Picture
   internal static let automaticPictureInPicture = L10n.tr("Localizable", "automaticPictureInPicture", fallback: "Automatic Picture in Picture")
+  /// Background playback
+  internal static let backgroundPlayback = L10n.tr("Localizable", "backgroundPlayback", fallback: "Background playback")
+  /// Keeps playing audio when you leave the app or lock the screen.
+  internal static let backgroundPlaybackFooter = L10n.tr("Localizable", "backgroundPlaybackFooter", fallback: "Keeps playing when you leave the app or lock the screen. With Automatic Picture in Picture on, video continues in a floating window.")
+  /// Interface customization
+  internal static let interfaceCustomization = L10n.tr("Localizable", "interfaceCustomization", fallback: "Interface customization")
+  /// Discovery and download integrations hint
+  internal static let discoveryDownloadsSettingsHint = L10n.tr("Localizable", "discoveryDownloadsSettingsHint", fallback: "Radarr, Sonarr, Prowlarr and qBittorrent are set up in the Discover / Downloads tabs (Downloads tab, then Settings). Playback and subtitle options are under Customize, then Video Player.")
+  /// Gesture settings explanation
+  internal static let gesturesFooter = L10n.tr("Localizable", "gesturesFooter", fallback: "Horizontal swipe jumps forward or back; horizontal pan scrubs continuously. Only one of the two can be active. Left/right vertical pans adjust brightness and volume; long press, multi-tap, double touch and pinch can each trigger an action.")
+  /// Advanced transcoding
+  internal static let advancedTranscoding = L10n.tr("Localizable", "advancedTranscoding", fallback: "Advanced transcoding")
+  /// Force subtitle burn-in warning
+  internal static let forceSubtitleBurnInWarning = L10n.tr("Localizable", "forceSubtitleBurnInWarning", fallback: "Warning: with this on, the server transcodes whenever subtitles are shown, which uses much more server CPU and bandwidth and can lower picture quality. Leave it off unless subtitles do not display correctly.")
   /// Auto play
   internal static let autoPlay = L10n.tr("Localizable", "autoPlay", fallback: "Auto play")
   /// Auto switch

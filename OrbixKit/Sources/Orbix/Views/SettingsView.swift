@@ -134,6 +134,19 @@ struct SettingsView: View {
 
                 }
 
+                Section {
+                    Label {
+                        Text(String(localized: "播放、字幕与手势选项在 Jellyfin 侧设置：首页右上角头像 → 自定义 → 视频播放器。", bundle: .module, comment: "Playback subtitle settings hint"))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    } icon: {
+                        Image(systemName: "play.rectangle")
+                            .foregroundStyle(.blue)
+                    }
+                } header: {
+                    Text(String(localized: "播放与字幕", bundle: .module, comment: "Playback and subtitles"))
+                }
+
                 Section(String(localized: "通知", bundle: .module, comment: "Notifications")) {
                     Toggle(String(localized: "下载完成通知", bundle: .module, comment: "Download completion notifications"),
                            isOn: $notificationsEnabled)

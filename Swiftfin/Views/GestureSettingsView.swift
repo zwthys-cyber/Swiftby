@@ -76,6 +76,8 @@ struct GestureSettingsView: View {
                 Picker(L10n.leftVerticalPan, selection: $verticalPanLeftAction)
 
                 Picker(L10n.rightVerticalPan, selection: $verticalPanRightAction)
+            } footer: {
+                Text(L10n.gesturesFooter)
             }
         }
         .navigationTitle(L10n.gestures)
