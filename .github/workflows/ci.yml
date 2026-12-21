@@ -2,7 +2,7 @@ name: Swiftby · Swiftfin + Orbix
 on:
   workflow_dispatch:
   push:
-    branches: [main, integration/orbix, ci/test-library-delete]
+    branches: [main, integration/orbix]
     paths-ignore: ['**.md']
 permissions:
   contents: read
@@ -12,9 +12,12 @@ concurrency:
 env:
   DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
 jobs:
-  tests:
+  build:
+    name: Test and package Swiftby
+    permissions:
+      contents: write
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 95
     steps:
       - uses: actions/checkout@v7
         with:
@@ -46,20 +49,6 @@ jobs:
           name: tests-log
           path: ${{ runner.temp }}/orbix-*.log
           retention-days: 7
-  archive:
-    # 测试不过就不打包/发版，避免把坏构建推给应用内更新
-    needs: tests
-    runs-on: xcode-27
-    timeout-minutes: 65
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Show Xcode version
-        run: |
-          xcodebuild -version
       - name: Compute version
         # 版本方案：MARKETING_VERSION=2.0.<run_number>，构建号=run_number，tag=v2.0.<run_number>。
         # run_number 单调递增；旧版 2.0.0 只比短版本号也能检测到更新。
@@ -71,6 +60,8 @@ jobs:
           path: ~/Library/Developer/Xcode/DerivedData/Swiftby/SourcePackages
           key: swiftby-spm-${{ hashFiles('**/Package.resolved') }}
       - name: Compile iPhone archive
+        id: archive
+        timeout-minutes: 60
         run: |
           set -eo pipefail
           xcodebuild archive -project Swiftfin.xcodeproj -scheme Swiftfin -configuration Release \
@@ -80,7 +71,7 @@ jobs:
             PRODUCT_BUNDLE_IDENTIFIER=com.swiftby.player MARKETING_VERSION="$VERSION" \
             CURRENT_PROJECT_VERSION="$BUILD" 2>&1 | tee "$RUNNER_TEMP/build.log" | awk '/error:|fatal:|ARCHIVE|Fetching|Resolving|failed|^CompileSwift / {print; fflush()}' || { tail -50 "$RUNNER_TEMP/build.log"; exit 1; }
       - name: Save build diagnostics
-        if: failure()
+        if: failure() && steps.archive.outcome == 'failure'
         uses: actions/upload-artifact@v7
         with:
           name: build-log
