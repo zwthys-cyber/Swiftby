@@ -99,6 +99,11 @@ struct MainTabView: View {
         .onChange(of: searchMode.source) { _, source in
             visitedSearchSources.insert(source)
         }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("orbix.switchSegment"))) { notification in
+            if let tab = notification.object as? Int, (0...3).contains(tab) {
+                selectedTab = tab
+            }
+        }
     }
 
     @ViewBuilder

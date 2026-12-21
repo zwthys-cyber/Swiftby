@@ -6,6 +6,8 @@ struct EmptyStateView: View {
     let subtitle: String
     var actionTitle: String? = nil
     var action: (() -> Void)? = nil
+    var secondaryActionTitle: String? = nil
+    var secondaryAction: (() -> Void)? = nil
 
     var body: some View {
         ContentUnavailableView {
@@ -19,6 +21,13 @@ struct EmptyStateView: View {
                     action()
                 }
                 .buttonStyle(.borderedProminent)
+            }
+            if let secondaryActionTitle, let secondaryAction {
+                Button(secondaryActionTitle) {
+                    AppHaptics.light()
+                    secondaryAction()
+                }
+                .buttonStyle(.bordered)
             }
         }
     }

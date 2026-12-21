@@ -16,6 +16,7 @@ struct SearchView: View {
     @State private var isConfigured = ArrInstanceConfig.load(.prowlarr).isConfigured
     @State private var showAddedToast = false
     @State private var showAddFailedToast = false
+    @State private var addFailedMessage = ""
     @State private var searchTask: Task<Void, Never>?
     /// Only the latest search may publish results/error/loading state.
     @State private var searchToken = UUID()
@@ -92,7 +93,9 @@ struct SearchView: View {
             .toast(isPresented: $showAddedToast, type: .success,
                    message: String(localized: "已添加到下载队列", bundle: .module, comment: "Added to download queue"))
             .toast(isPresented: $showAddFailedToast, type: .error,
-                   message: String(localized: "添加失败", bundle: .module, comment: "Add failed"))
+                   message: addFailedMessage.isEmpty
+                       ? String(localized: "添加失败", bundle: .module, comment: "Add failed")
+                       : addFailedMessage)
         }
     }
 
@@ -270,6 +273,8 @@ struct SearchView: View {
             } catch {
                 await MainActor.run {
                     AppHaptics.error()
+                    addFailedMessage = String(format: String(localized: "添加失败：%@", bundle: .module, comment: "Add failed with reason"),
+                                              FriendlyError.message(for: error))
                     showAddFailedToast = true
                 }
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
