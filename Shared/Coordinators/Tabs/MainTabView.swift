@@ -37,7 +37,6 @@ struct MainTabView: View {
             TabItem(id: "orbix-discovery", title: L10n.discover, systemImage: "sparkles") {
                 OrbixLibraryPanel(discovery: true)
             }
-            TabItem.search
             TabItem(id: "orbix-downloads", title: L10n.downloads, systemImage: "arrow.down.circle") {
                 OrbixLibraryPanel(discovery: false)
             }
