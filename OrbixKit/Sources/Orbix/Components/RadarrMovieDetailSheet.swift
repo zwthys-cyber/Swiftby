@@ -120,15 +120,8 @@ struct RadarrMovieDetailSheet: View {
     @ViewBuilder
     private var coverSection: some View {
         if let poster = movie.posterURL, let url = URL(string: poster) {
-            AsyncImage(url: url) { phase in
-                if case .success(let img) = phase {
-                    img.resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: .infinity)
-                } else {
-                    placeholderCover
-                }
-            }
+            CachedRemoteImage(url: url, targetWidth: 500, contentMode: .fit)
+                .frame(maxWidth: .infinity)
         } else {
             placeholderCover
         }

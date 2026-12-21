@@ -56,59 +56,41 @@ private struct ImagePage: View {
     @State private var offset: CGSize = .zero
 
     var body: some View {
-        AsyncImage(url: URL(string: url)) { phase in
-            switch phase {
-            case .success(let image):
-                image
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .scaleEffect(scale)
-                    .offset(offset)
-                    .gesture(
-                        MagnificationGesture()
-                            .onChanged { value in
-                                scale = max(1, value)
-                            }
-                            .onEnded { _ in
-                                withAnimation(.spring()) {
-                                    scale = 1
-                                    offset = .zero
-                                }
-                            }
-                    )
-                    .simultaneousGesture(
-                        DragGesture()
-                            .onChanged { value in
-                                guard scale <= 1 else { return }
-                                offset = value.translation
-                            }
-                            .onEnded { value in
-                                if abs(value.translation.height) > 150 {
-//                                    dismiss()
-                                } else {
-                                    withAnimation(.spring()) {
-                                        offset = .zero
-                                    }
-                                }
-                            }
-                    )
-                    .onTapGesture(count: 2) {
+        CachedRemoteImage(url: URL(string: url), targetWidth: 1200, contentMode: .fit)
+            .scaleEffect(scale)
+            .offset(offset)
+            .gesture(
+                MagnificationGesture()
+                    .onChanged { value in
+                        scale = max(1, value)
+                    }
+                    .onEnded { _ in
                         withAnimation(.spring()) {
-                            scale = scale == 1 ? 2.5 : 1
+                            scale = 1
+                            offset = .zero
                         }
                     }
-            case .failure:
-                VStack {
-                    Image(systemName: "photo.badge.exclamationmark")
-                        .font(.largeTitle)
-                        .foregroundStyle(.white.opacity(0.5))
+            )
+            .simultaneousGesture(
+                DragGesture()
+                    .onChanged { value in
+                        guard scale <= 1 else { return }
+                        offset = value.translation
+                    }
+                    .onEnded { value in
+                        if abs(value.translation.height) > 150 {
+                            offset = .zero
+                        } else {
+                            withAnimation(.spring()) {
+                                offset = .zero
+                            }
+                        }
+                    }
+            )
+            .onTapGesture(count: 2) {
+                withAnimation(.spring()) {
+                    scale = scale == 1 ? 2.5 : 1
                 }
-            case .empty:
-                ProgressView()
-                    .tint(.white)
-            @unknown default:
-                EmptyView()
             }
-        }
     }
 }

@@ -7,6 +7,7 @@ struct TorrentDetailSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showMediaViewer = false
     @State private var showAddedToast = false
+    @State private var coverFailed = false
     @State private var showAddFailedToast = false
 
     private var isBookmarked: Bool { bookmarks.contains(torrent.code) }
@@ -16,6 +17,7 @@ struct TorrentDetailSheet: View {
             List {
                 Section {
                     coverSection
+                        .onTapGesture { showMediaViewer = true }
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                 }
@@ -58,47 +60,31 @@ struct TorrentDetailSheet: View {
     @ViewBuilder
     private var coverSection: some View {
         if let thumb = torrent.thumbnail {
-            AsyncImage(url: URL(string: thumb)) { phase in
-                switch phase {
-                case .success(let img):
-                    fullCover(img)
-                case .failure:
-                    // 主图源失效时尝试站点备用海报
-                    if let fb = torrent.fallbackThumbnail, fb != thumb {
-                        AsyncImage(url: URL(string: fb)) { fbPhase in
-                            if case .success(let img) = fbPhase {
-                                fullCover(img)
-                            } else {
-                                placeholderCover
-                            }
-                        }
-                    } else {
-                        placeholderCover
-                    }
-                default:
-                    placeholderCover
+            if coverFailed, let fb = torrent.fallbackThumbnail, fb != thumb {
+                // 主图源失效时尝试站点备用海报
+                CachedRemoteImage(url: URL(string: fb), targetWidth: 780, contentMode: .fit)
+                    .frame(maxWidth: .infinity)
+                    .overlay(alignment: .bottomLeading) { coverSizeLabel }
+            } else {
+                CachedRemoteImage(url: URL(string: thumb), targetWidth: 780, contentMode: .fit) {
+                    coverFailed = true
                 }
+                .frame(maxWidth: .infinity)
+                .overlay(alignment: .bottomLeading) { coverSizeLabel }
             }
         } else {
             placeholderCover
         }
     }
 
-    /// 原图比例完整显示，不裁切
-    private func fullCover(_ img: Image) -> some View {
-        img.resizable()
-            .scaledToFit()
-            .frame(maxWidth: .infinity)
-            .overlay(alignment: .bottomLeading) {
-                Text(torrent.size)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(.black.opacity(0.55), in: Capsule())
-                    .padding(12)
-            }
-            .onTapGesture { showMediaViewer = true }
+    private var coverSizeLabel: some View {
+        Text(torrent.size)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(.black.opacity(0.55), in: Capsule())
+            .padding(12)
     }
 
     private var placeholderCover: some View {

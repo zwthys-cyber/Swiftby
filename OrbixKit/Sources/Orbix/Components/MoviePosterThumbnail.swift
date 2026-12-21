@@ -7,7 +7,8 @@ struct MoviePosterThumbnail: View {
     var width: CGFloat = 60
     var height: CGFloat = 90
     private var pixelWidth: Int { width > 100 ? 420 : 180 }
-    private var cacheKey: String { (url?.absoluteString ?? "none") + "#poster-" + String(pixelWidth) }
+    private var sizedURL: URL? { PosterURL.sized(url, targetWidth: pixelWidth) }
+    private var cacheKey: String { (sizedURL?.absoluteString ?? "none") + "#poster-" + String(pixelWidth) }
     @State private var image: UIImage?
 
     var body: some View {
@@ -23,7 +24,7 @@ struct MoviePosterThumbnail: View {
         .accessibilityHidden(true)
         .task(id: cacheKey) {
             image = nil
-            guard let url else { return }
+            guard let url = sizedURL else { return }
             if let cached = ImageCache.shared.get(cacheKey) {
                 image = cached
                 return

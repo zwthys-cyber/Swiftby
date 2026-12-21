@@ -188,19 +188,10 @@ private struct MovieRow: View {
     }
 
     private var posterThumb: some View {
-        AsyncImage(url: movie.posterURL.flatMap { URL(string: $0) }) { phase in
-            if case .success(let img) = phase {
-                img.resizable().aspectRatio(contentMode: .fill)
-            } else {
-                ZStack {
-                    Color(.tertiarySystemFill)
-                    Image(systemName: "film")
-                        .foregroundStyle(.tertiary)
-                }
-            }
-        }
-        .frame(width: 56, height: 84)
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        CachedRemoteImage(url: movie.posterURL.flatMap { URL(string: $0) }, targetWidth: 185)
+            .frame(width: 56, height: 84)
+            .clipped()
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
 
