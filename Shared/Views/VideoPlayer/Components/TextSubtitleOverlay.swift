@@ -94,17 +94,29 @@ private struct TextSubtitleOverlayContent: View {
             let size = geometry.size
             let secondary = snapshot.regions.filter { $0.role == .secondary }.map(\.text).joined(separator: "\n")
             let primary = snapshot.regions.filter { $0.role != .secondary }.map(\.text).joined(separator: "\n")
-            let bands = captionBands(size: size, secondary: !secondary.isEmpty)
+            let rect = captionBands(size: size, secondary: !secondary.isEmpty).frame
             let font = min(basePointSize, max(10, size.width / 20), max(10, size.height / 14))
-            ZStack(alignment: .topLeading) {
+            VStack(spacing: max(3, font * 0.2)) {
                 if !secondary.isEmpty {
-                    caption(secondary, rect: bands.upper, size: font * 0.92, top: true)
+                    CaptionText(secondary, baseSize: font * 0.85, style: captionStyle)
                 }
                 if !primary.isEmpty {
-                    caption(primary, rect: bands.lower, size: font, top: false)
+                    CaptionText(primary, baseSize: font, style: captionStyle)
                 }
             }
-            .frame(width: size.width, height: size.height, alignment: .topLeading)
+            .multilineTextAlignment(.center)
+            .lineSpacing(font * 0.12)
+            .frame(width: rect.width)
+            .fixedSize(horizontal: false, vertical: true)
+            .visualEffect { content, proxy in
+                content.scaleEffect(
+                    SubtitleBands.scale(content: proxy.size.height, available: rect.height),
+                    anchor: .bottom
+                )
+            }
+            .frame(width: rect.width, height: rect.height, alignment: .bottom)
+            .clipped()
+            .offset(x: rect.minX, y: rect.minY)
         }
     }
 
@@ -126,20 +138,6 @@ private struct TextSubtitleOverlayContent: View {
         )
     }
 
-    private func caption(_ text: String, rect: CGRect, size: CGFloat, top: Bool) -> some View {
-        let anchor: UnitPoint = top ? .top : .bottom
-        return CaptionText(text, baseSize: size, style: captionStyle)
-            .multilineTextAlignment(.center)
-            .lineSpacing(size * 0.12)
-            .frame(width: rect.width)
-            .fixedSize(horizontal: false, vertical: true)
-            .visualEffect { content, geometry in
-                content.scaleEffect(min(1, rect.height / max(1, geometry.size.height)), anchor: anchor)
-            }
-            .frame(width: rect.width, height: rect.height, alignment: top ? .top : .bottom)
-            .clipped()
-            .offset(x: rect.minX, y: rect.minY)
-    }
     #endif
 
     private var authoredCaptions: some View {
