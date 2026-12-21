@@ -50,6 +50,30 @@ public struct LibraryMatchCache: Codable, Equatable {
     public mutating func invalidate(scope: String, tmdbID: Int) {
         entries.removeValue(forKey: Self.key(scope: scope, tmdbID: tmdbID))
     }
+
+    // MARK: - 通用 key（剧集按 TVDB ID 缓存，与电影 TMDB key 隔离）
+
+    public static func seriesKey(scope: String, tvdbID: Int) -> String {
+        "\(scope)|series-tvdb-\(tvdbID)"
+    }
+
+    public func lookupSeries(scope: String, tvdbID: Int, now: Date = Date()) -> String? {
+        guard tvdbID > 0,
+              let entry = entries[Self.seriesKey(scope: scope, tvdbID: tvdbID)],
+              now.timeIntervalSince(entry.storedAt) < Self.timeToLive,
+              !entry.jellyfinID.isEmpty
+        else { return nil }
+        return entry.jellyfinID
+    }
+
+    public mutating func storeSeries(scope: String, tvdbID: Int, jellyfinID: String, now: Date = Date()) {
+        guard tvdbID > 0, !jellyfinID.isEmpty else { return }
+        entries[Self.seriesKey(scope: scope, tvdbID: tvdbID)] = Entry(jellyfinID: jellyfinID, storedAt: now)
+    }
+
+    public mutating func invalidateSeries(scope: String, tvdbID: Int) {
+        entries.removeValue(forKey: Self.seriesKey(scope: scope, tvdbID: tvdbID))
+    }
 }
 
 /// UserDefaults 持久化；读写都在主线程的片库桥里发生，量小无需队列。

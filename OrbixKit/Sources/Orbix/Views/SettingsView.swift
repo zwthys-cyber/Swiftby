@@ -17,6 +17,7 @@ struct SettingsView: View {
 
     @State private var radarrStatus: IntegrationStatus = .notConfigured
     @State private var prowlarrStatus: IntegrationStatus = .notConfigured
+    @State private var sonarrStatus: IntegrationStatus = .notConfigured
     @State private var notificationsEnabled = CompletionNotificationStore.isEnabled
     @State private var notificationAuth: UNAuthorizationStatus = .notDetermined
     @State private var isCheckingCompletions = false
@@ -88,6 +89,26 @@ struct SettingsView: View {
                         } icon: {
                             Image(systemName: "list.bullet.rectangle")
                                 .foregroundStyle(.orange)
+                        }
+                    }
+                    NavigationLink {
+                        SonarrSettingsView()
+                    } label: {
+                        HStack {
+                            Label {
+                                Text("Sonarr")
+                            } icon: {
+                                Image(systemName: "tv")
+                                    .foregroundStyle(.blue)
+                            }
+                            Spacer()
+                            HStack(spacing: 5) {
+                                Circle()
+                                    .fill(sonarrStatus.color)
+                                    .frame(width: 8, height: 8)
+                                Text(sonarrStatus.label)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
                     NavigationLink {
@@ -428,6 +449,14 @@ struct SettingsView: View {
             if radarr.isConfigured {
                 let ok = (try? await RadarrApi.shared.systemStatus(config: radarr)) != nil
                 await MainActor.run { radarrStatus = ok ? .connected : .failed }
+            }
+        }
+        let sonarr = ArrInstanceConfig.load(.sonarr)
+        sonarrStatus = sonarr.isConfigured ? .checking : .notConfigured
+        Task {
+            if sonarr.isConfigured {
+                let ok = (try? await SonarrApi.shared.systemStatus(config: sonarr)) != nil
+                await MainActor.run { sonarrStatus = ok ? .connected : .failed }
             }
         }
         let prowlarr = ArrInstanceConfig.load(.prowlarr)

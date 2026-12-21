@@ -10,7 +10,7 @@ struct OrbixLibraryPanel: View {
     @EnvironmentObject private var tabs: TabCoordinator
 
     var body: some View {
-        OrbixPanel(discovery: discovery, library: LibraryBridge(lookup: lookup, open: open))
+        OrbixPanel(discovery: discovery, library: LibraryBridge(lookup: lookup, lookupSeries: lookupSeries, open: open))
     }
 
     @MainActor private func open(_ id: String) {
@@ -72,6 +72,55 @@ struct OrbixLibraryPanel: View {
                 offset += items.count
                 if items.isEmpty || offset >= (response.value.totalRecordCount ?? offset) { break }
             } while true
+        }
+        return nil
+    }
+}
+
+
+extension OrbixLibraryPanel {
+    // 剧集匹配：按 TVDB ID 缓存（复用 LibraryMatchCache），命中核对单条目；
+    // 未命中按剧名搜索 Jellyfin 剧集并核对 ProviderIds 的 tvdb/tmdb。
+    @MainActor private func lookupSeries(_ tvdb: Int, _ tmdb: Int, _ year: Int, _ title: String) async throws -> String? {
+        guard let userSession, tvdb > 0 || tmdb > 0 else { return nil }
+
+        let scope = "\(userSession.server.id)|\(userSession.user.id)"
+        var cache = LibraryMatchCacheStore.load()
+        if tvdb > 0, let cachedID = cache.lookupSeries(scope: scope, tvdbID: tvdb) {
+            var verify = Paths.GetItemsParameters()
+            verify.userID = userSession.user.id
+            verify.fields = [.providerIDs]
+            verify.ids = [cachedID]
+            let response = try await userSession.client.send(Paths.getItems(parameters: verify))
+            if let item = response.value.items?.first,
+               LibraryBridge.matchesSeries(tvdbID: tvdb, tmdbID: tmdb, providers: item.providerIDs) {
+                return cachedID
+            }
+            cache.invalidateSeries(scope: scope, tvdbID: tvdb)
+            LibraryMatchCacheStore.save(cache)
+        }
+
+        guard !title.isEmpty else { return nil }
+        var query = Paths.GetItemsParameters()
+        query.userID = userSession.user.id
+        query.fields = [.providerIDs]
+        query.includeItemTypes = [.series]
+        query.isRecursive = true
+        query.isMissing = false
+        query.isPlaceHolder = false
+        query.searchTerm = title
+        query.limit = 50
+        let response = try await userSession.client.send(Paths.getItems(parameters: query))
+        let items = response.value.items ?? []
+        if let found = items.first(where: {
+            LibraryBridge.matchesSeries(tvdbID: tvdb, tmdbID: tmdb, providers: $0.providerIDs)
+        }) {
+            if let foundID = found.id, tvdb > 0 {
+                var updated = LibraryMatchCacheStore.load()
+                updated.storeSeries(scope: scope, tvdbID: tvdb, jellyfinID: foundID)
+                LibraryMatchCacheStore.save(updated)
+            }
+            return found.id
         }
         return nil
     }

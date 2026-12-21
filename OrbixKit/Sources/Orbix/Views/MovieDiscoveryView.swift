@@ -1,6 +1,13 @@
 import SwiftUI
 
 struct MovieDiscoveryView: View {
+    private enum MediaType: String, CaseIterable {
+        case movies, series
+        var title: String { self == .movies ? "电影" : "剧集" }
+    }
+
+    @State private var mediaType: MediaType = .movies
+    @State private var visitedSeries = false
     @State private var category: MovieDiscoveryCategory = .all
     @State private var selectedGenre: MovieGenre = .all
     @State private var movies: [RadarrMovie] = []
@@ -16,7 +23,9 @@ struct MovieDiscoveryView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if !isConfigured {
+                if mediaType == .series {
+                    SonarrDiscoveryView()
+                } else if !isConfigured {
                     ContentUnavailableView {
                         Label("先连接 Radarr", systemImage: "film.stack")
                     } description: {
@@ -40,23 +49,44 @@ struct MovieDiscoveryView: View {
             .navigationTitle("发现")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    NavigationLink { RadarrSettingsView() } label: {
-                        Image(systemName: "gearshape").accessibilityLabel("Radarr 设置")
+                    if mediaType == .movies {
+                        NavigationLink { RadarrSettingsView() } label: {
+                            Image(systemName: "gearshape").accessibilityLabel("Radarr 设置")
+                        }
+                    } else {
+                        NavigationLink { SonarrSettingsView() } label: {
+                            Image(systemName: "gearshape").accessibilityLabel("Sonarr 设置")
+                        }
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    HStack(spacing: 16) {
-                        NavigationLink { RadarrQueueHistoryView() } label: {
-                            Image(systemName: "list.bullet.rectangle").accessibilityLabel("Radarr 队列与历史")
-                        }.disabled(!isConfigured)
-                        NavigationLink { RadarrSearchView() } label: {
-                            Image(systemName: "magnifyingglass").accessibilityLabel("搜索电影")
-                        }.disabled(!isConfigured)
+                    if mediaType == .movies {
+                        HStack(spacing: 16) {
+                            NavigationLink { RadarrQueueHistoryView() } label: {
+                                Image(systemName: "list.bullet.rectangle").accessibilityLabel("Radarr 队列与历史")
+                            }.disabled(!isConfigured)
+                            NavigationLink { RadarrSearchView() } label: {
+                                Image(systemName: "magnifyingglass").accessibilityLabel("搜索电影")
+                            }.disabled(!isConfigured)
+                        }
+                    } else {
+                        NavigationLink { SonarrQueueView() } label: {
+                            Image(systemName: "list.bullet.rectangle").accessibilityLabel("Sonarr 队列")
+                        }
                     }
                 }
             }
             .safeAreaInset(edge: .top, spacing: 0) {
-                if isConfigured { filterBar }
+                VStack(spacing: 0) {
+                    Picker("媒体类型", selection: $mediaType) {
+                        ForEach(MediaType.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal)
+                    .padding(.vertical, 8)
+                    .background(.bar)
+                    if mediaType == .movies, isConfigured { filterBar }
+                }
             }
             .fullScreenCover(item: $selectedMovie) { RadarrMovieDetailSheet(movie: $0) }
         }

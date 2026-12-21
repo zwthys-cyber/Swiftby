@@ -3,17 +3,30 @@ import SwiftUI
 /// Swiftfin keeps ownership of the authenticated session and its credentials.
 public struct LibraryBridge {
     public let lookup: @MainActor (Int, Int, String) async throws -> String?
+    /// 剧集匹配：(tvdbID, tmdbID, year, title) -> Jellyfin 条目 ID；旧调用方不传则剧集不显示匹配区
+    public let lookupSeries: (@MainActor (Int, Int, Int, String) async throws -> String?)?
     public let open: @MainActor (String) -> Void
 
     public init(lookup: @escaping @MainActor (Int, Int, String) async throws -> String?,
+                lookupSeries: (@MainActor (Int, Int, Int, String) async throws -> String?)? = nil,
                 open: @escaping @MainActor (String) -> Void) {
         self.lookup = lookup
+        self.lookupSeries = lookupSeries
         self.open = open
     }
 
     public static func matches(tmdbID: Int, providers: [String: String]?) -> Bool {
         guard tmdbID > 0, let providers else { return false }
         return providers.contains { key, value in key.lowercased() == "tmdb" && Int(value) == tmdbID }
+    }
+
+    public static func matchesSeries(tvdbID: Int, tmdbID: Int, providers: [String: String]?) -> Bool {
+        guard let providers else { return false }
+        return providers.contains { key, value in
+            let lower = key.lowercased()
+            return (lower == "tvdb" && tvdbID > 0 && Int(value) == tvdbID)
+                || (lower == "tmdb" && tmdbID > 0 && Int(value) == tmdbID)
+        }
     }
 }
 
@@ -106,6 +119,51 @@ struct LibraryMatchSection: View {
                 state = .loading
                 do {
                     let id = try await library.lookup(movie.tmdbId, movie.year, movie.title)
+                    try Task.checkCancellation()
+                    state = id.map(Match.found) ?? .missing
+                } catch { if !Task.isCancelled { state = .failed } }
+            }
+        }
+    }
+}
+
+
+struct SeriesLibraryMatchSection: View {
+    let series: SonarrSeries
+    @Environment(\.swiftfinLibrary) private var library
+    @Environment(\.dismiss) private var dismiss
+    @State private var state = Match.loading
+    @State private var attempt = 0
+
+    private enum Match {
+        case loading, missing, failed, found(String)
+    }
+
+    var body: some View {
+        if let library, let lookupSeries = library.lookupSeries {
+            Section("Jellyfin") {
+                switch state {
+                case .loading:
+                    HStack { ProgressView(); Text("正在核对片库…") }
+                case .found(let id):
+                    Button {
+                        dismiss()
+                        library.open(id)
+                    } label: { Label("已入库 · 前往播放", systemImage: "play.circle.fill") }
+                case .missing, .failed:
+                    if case .failed = state {
+                        Text("片库查询失败，请检查 Jellyfin 连接。")
+                    } else {
+                        Text("尚未匹配到剧集，入库后可重新检查。")
+                    }
+                    Button("重新检查") { attempt += 1 }
+                }
+            }
+            .task(id: attempt) {
+                state = .loading
+                do {
+                    let id = try await lookupSeries(series.tvdbId, series.tmdbId ?? 0,
+                                                    series.year ?? 0, series.title)
                     try Task.checkCancellation()
                     state = id.map(Match.found) ?? .missing
                 } catch { if !Task.isCancelled { state = .failed } }
