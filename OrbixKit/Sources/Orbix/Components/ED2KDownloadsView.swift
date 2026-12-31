@@ -25,6 +25,22 @@ struct ED2KDownloadsView: View {
         let name: String
         let status: String
         let progress: Double?
+        let speedBytesPerSecond: Int64?
+        let etaSeconds: Int?
+
+        var speedDescription: String {
+            guard let speedBytesPerSecond else { return "—" }
+            return ByteCountFormatter.string(fromByteCount: speedBytesPerSecond, countStyle: .binary) + "/s"
+        }
+
+        var etaDescription: String {
+            guard let etaSeconds, etaSeconds > 0 else { return "—" }
+            let formatter = DateComponentsFormatter()
+            formatter.allowedUnits = [.day, .hour, .minute, .second]
+            formatter.unitsStyle = .abbreviated
+            formatter.maximumUnitCount = 2
+            return formatter.string(from: TimeInterval(etaSeconds)) ?? "—"
+        }
     }
 
     var body: some View {
@@ -73,6 +89,15 @@ struct ED2KDownloadsView: View {
                         Text(job.status).font(.caption).foregroundStyle(.secondary)
                         if let progress = job.progress {
                             ProgressView(value: progress, total: 100)
+                        }
+                        if job.status != "已入库" {
+                            HStack {
+                                Text("速度 \(job.speedDescription)")
+                                Spacer()
+                                Text("预计剩余 \(job.etaDescription)")
+                            }
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
                         }
                     }
                 }

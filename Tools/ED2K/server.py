@@ -38,7 +38,7 @@ def mule(command):
     result = subprocess.run(
         ["amulecmd", "-h", "127.0.0.1", "-P", PASSWORD, "-c", command],
         capture_output=True, text=True, timeout=15, check=True,
-        env={**os.environ, "LC_ALL": "C.UTF-8"},
+        env={**os.environ, "LC_ALL": "C.UTF-8", "LANGUAGE": "en"},
     )
     if "connection failed" in result.stdout.lower():
         raise RuntimeError("aMule connection failed")
@@ -115,6 +115,27 @@ def import_file(job, marker):
     job["progress"] = 100
 
 
+def download_metrics(lines):
+    metrics = {}
+    current = None
+    for line in lines:
+        header = re.match(r"\s*>\s*([0-9a-fA-F]{32})\s", line)
+        if header:
+            current = header.group(1).lower()
+            continue
+        completion = re.match(r"\s*>\s*\[([0-9]+(?:\.[0-9]+)?)%\]", line)
+        if not current or not completion:
+            continue
+        rate = re.search(r" - ([0-9]+(?:\.[0-9]+)?) (bytes?/sec|kB/s|MB/s)\s*$", line)
+        speed = 0
+        if rate:
+            factor = {"byte/sec": 1, "bytes/sec": 1, "kB/s": 1024, "MB/s": 1048576}
+            speed = round(float(rate.group(1)) * factor[rate.group(2)])
+        metrics[current] = (min(100, float(completion.group(1))), speed)
+        current = None
+    return metrics
+
+
 def update():
     while True:
         try:
@@ -123,26 +144,25 @@ def update():
             except (OSError, RuntimeError, subprocess.SubprocessError) as error:
                 print(f"aMule status: {error}", flush=True)
                 downloads = []
-            progress = {}
-            current = None
-            for line in downloads:
-                identifier = re.search(r"\b[0-9a-fA-F]{32}\b", line)
-                if identifier:
-                    current = identifier.group().lower()
-                percentage = re.search(r"([0-9]+(?:\.[0-9]+)?)\s*%", line)
-                if current and percentage:
-                    progress[current] = min(100, float(percentage.group(1)))
+            progress = download_metrics(downloads)
             with LOCK:
                 for job in jobs():
                     if job["status"] == "已入库":
                         continue
                     marker = STATE / (job["id"] + ".done")
                     try:
+                        job["speedBytesPerSecond"] = None
+                        job["etaSeconds"] = None
                         if marker.exists():
                             import_file(job, marker)
                         elif job["id"] in progress:
-                            job["progress"] = progress[job["id"]]
-                            job["status"] = "下载中" if job["progress"] > 0 else "等待来源"
+                            completed, speed = progress[job["id"]]
+                            job["progress"] = completed
+                            job["speedBytesPerSecond"] = speed
+                            job["status"] = "下载中" if speed else "等待来源"
+                            if speed and completed < 100:
+                                remaining = job["size"] * (1 - completed / 100)
+                                job["etaSeconds"] = max(1, round(remaining / speed))
                         save(job)
                     except (OSError, ValueError, KeyError) as error:
                         print(f"Import {job['id']}: {error}", flush=True)
@@ -176,7 +196,9 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 if not submit:
                     self.reply(200, [
-                        {key: job[key] for key in ("id", "name", "status", "progress")}
+                        {key: job.get(key) for key in (
+                            "id", "name", "status", "progress", "speedBytesPerSecond", "etaSeconds"
+                        )}
                         for job in jobs() if movie_id is None or job["movieId"] == movie_id
                     ])
                     return
