@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ED2KDownloadsView: View {
     let movieID: Int?
+    var tmdbID: Int? = nil
     @State private var title = ""
     @State private var matches: [RadarrMovie] = []
     @State private var selectedMovie: RadarrMovie?
@@ -13,6 +14,11 @@ struct ED2KDownloadsView: View {
     @State private var jobs: [Job] = []
     @State private var errorMessage: String?
     @State private var submitting = false
+
+    private struct Submission: Encodable {
+        let link: String
+        let tmdbId: Int
+    }
 
     private struct Job: Decodable, Identifiable {
         let id: String
@@ -103,7 +109,9 @@ struct ED2KDownloadsView: View {
                 NSLocalizedDescriptionKey: String(data: data, encoding: .utf8) ?? "下载服务请求失败"
             ])
         }
-        KeychainService.saveString(token, forKey: "ed2k.token")
+        if KeychainService.loadString(forKey: "ed2k.token") != token {
+            KeychainService.saveString(token, forKey: "ed2k.token")
+        }
         return data
     }
 
@@ -147,7 +155,11 @@ struct ED2KDownloadsView: View {
         errorMessage = nil
         defer { submitting = false }
         do {
-            let body = try JSONEncoder().encode(["link": link.trimmingCharacters(in: .whitespacesAndNewlines)])
+            guard let tmdbID = tmdbID ?? selectedMovie?.tmdbId else { return }
+            let body = try JSONEncoder().encode(Submission(
+                link: link.trimmingCharacters(in: .whitespacesAndNewlines),
+                tmdbId: tmdbID
+            ))
             let targetID: Int
             if let movieID {
                 targetID = movieID

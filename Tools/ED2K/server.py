@@ -72,8 +72,10 @@ def parse_link(link):
     return identifier, name, int(size)
 
 
-def destination_directory(movie_id):
+def destination_directory(movie_id, tmdb_id):
     record = radarr(f"movie/{movie_id}")
+    if record["tmdbId"] != tmdb_id:
+        raise ValueError("下载服务与 Swiftby 的电影记录不匹配")
     directory = Path(record["path"]).resolve()
     if directory == MOVIES or not directory.is_relative_to(MOVIES):
         raise ValueError("电影目录不在受支持的媒体库下")
@@ -85,7 +87,7 @@ def import_file(job, marker):
     source = Path(raw_path).resolve()
     if source.parent != INCOMING or source.suffix.lower() not in VIDEO:
         raise ValueError("下载完成路径无效")
-    directory = destination_directory(job["movieId"])
+    directory = destination_directory(job["movieId"], job["tmdbId"])
     directory.mkdir(parents=True, exist_ok=True)
     destination = directory / (job["id"] + source.suffix.lower())
     if not job.get("linked"):
@@ -116,7 +118,11 @@ def import_file(job, marker):
 def update():
     while True:
         try:
-            downloads = mule("show dl").splitlines()
+            try:
+                downloads = mule("show dl").splitlines()
+            except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+                print(f"aMule status: {error}", flush=True)
+                downloads = []
             progress = {}
             current = None
             for line in downloads:
@@ -177,20 +183,24 @@ class Handler(BaseHTTPRequestHandler):
                 length = int(self.headers.get("Content-Length", 0))
                 if not movie_id or movie_id < 1 or not 0 < length <= 8192:
                     raise ValueError("请选择电影并提供视频链接")
-                link = json.loads(self.rfile.read(length))["link"]
+                submission = json.loads(self.rfile.read(length))
+                link = submission["link"]
+                tmdb_id = submission["tmdbId"]
+                if type(tmdb_id) is not int or tmdb_id < 1:
+                    raise ValueError("电影 ID 无效")
                 identifier, name, size = parse_link(link)
                 path = STATE / (identifier + ".json")
                 if path.exists():
-                    if json.loads(path.read_text())["movieId"] != movie_id:
+                    if (existing := json.loads(path.read_text()))["movieId"] != movie_id or existing["tmdbId"] != tmdb_id:
                         self.reply(409, "该下载已关联其他电影")
                         return
                     self.reply(200, {})
                     return
-                destination_directory(movie_id)
+                destination_directory(movie_id, tmdb_id)
                 result = mule("add " + link)
-                if not re.search(r"successfully added|already in", result, re.IGNORECASE):
+                if not re.search(r"operation was successful|already in", result, re.IGNORECASE):
                     raise RuntimeError("aMule did not accept link")
-                save(dict(id=identifier, name=name, movieId=movie_id, size=size, status="等待来源", progress=None))
+                save(dict(id=identifier, name=name, movieId=movie_id, tmdbId=tmdb_id, size=size, status="等待来源", progress=None))
                 self.reply(201, {})
         except (ValueError, KeyError, TypeError) as error:
             self.reply(400, str(error))

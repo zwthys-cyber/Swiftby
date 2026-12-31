@@ -116,7 +116,7 @@ struct RadarrMovieDetailSheet: View {
         }
         .sheet(isPresented: $showED2K) {
             if let movieID = removableMovieID {
-                ED2KDownloadsView(movieID: movieID)
+                ED2KDownloadsView(movieID: movieID, tmdbID: movie.tmdbId)
             }
         }
         .sheet(isPresented: $showDeleteMovie) {
