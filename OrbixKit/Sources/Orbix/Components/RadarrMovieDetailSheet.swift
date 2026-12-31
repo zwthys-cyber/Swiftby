@@ -23,8 +23,12 @@ struct RadarrMovieDetailSheet: View {
     @State private var releaseSearchTask: Task<Void, Never>?
     @State private var searchPhase: MovieReleaseSearch.Phase = .registering
     @State private var isLoadingDefaults = true
+    @State private var showED2K = false
     @State private var showDeleteMovie = false
     @State private var isDeletingMovie = false
+    @State private var videoFiles: [RadarrApi.VideoFile] = []
+    @State private var pendingVideoDeletion: RadarrApi.VideoFile?
+    @State private var isConfirmingVideoDeletion = false
     @State private var releaseSearchToken: UUID?
     @State private var releaseSearchTimer: Task<Void, Never>?
     @State private var elapsedSearchSeconds = 0
@@ -65,6 +69,14 @@ struct RadarrMovieDetailSheet: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
+                if removableMovieID != nil {
+                    Section {
+                        Button { showED2K = true } label: {
+                            Label("ED2K 下载", systemImage: "arrow.down.circle")
+                        }
+                    }
+                }
+
                 releasesSection
 
                 if let overview = movie.overview, !overview.isEmpty {
@@ -79,6 +91,18 @@ struct RadarrMovieDetailSheet: View {
                 infoSection
                 if removableMovieID != nil {
                     Section {
+                        ForEach(videoFiles, id: \.id) { file in
+                            Button(role: .destructive) {
+                                pendingVideoDeletion = file
+                                isConfirmingVideoDeletion = true
+                            } label: {
+                                VStack(alignment: .leading) {
+                                    Label("删除服务器视频", systemImage: "trash")
+                                    Text(file.relativePath).font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                            .disabled(isDeletingMovie)
+                        }
                         Button(role: .destructive) { showDeleteMovie = true } label: {
                             Label(isDeletingMovie ? String(localized: "正在移除电影…", bundle: .module, comment: "Removing movie") : String(localized: "从 Radarr 移除电影", bundle: .module, comment: "Remove from Radarr"), systemImage: "trash")
                         }
@@ -90,12 +114,35 @@ struct RadarrMovieDetailSheet: View {
             .navigationTitle(movie.title)
             .navigationBarTitleDisplayMode(.inline)
         }
+        .sheet(isPresented: $showED2K) {
+            if let movieID = removableMovieID {
+                ED2KDownloadsView(movieID: movieID)
+            }
+        }
         .sheet(isPresented: $showDeleteMovie) {
             RadarrDeleteMovieSheet(title: movie.title) { deleteFiles, exclude in
                 removeMovie(deleteFiles: deleteFiles, addImportExclusion: exclude)
             }
         }
         .task { await loadDefaults() }
+        .task(id: removableMovieID) {
+            guard let id = removableMovieID else { return }
+            do {
+                let files = try await RadarrApi.shared.videoFiles(movieId: id)
+                guard !Task.isCancelled else { return }
+                videoFiles = files
+            } catch {
+                guard !Task.isCancelled else { return }
+                errorMessage = FriendlyError.message(for: error)
+                showErrorToast = true
+            }
+        }
+        .alert("删除服务器视频？", isPresented: $isConfirmingVideoDeletion, presenting: pendingVideoDeletion) { file in
+            Button("取消", role: .cancel) {}
+            Button("删除", role: .destructive) { deleteVideo(file) }
+        } message: { file in
+            Text(file.relativePath)
+        }
         .onDisappear { stopWaiting() }
         .simultaneousGesture(
             DragGesture(minimumDistance: 24)
@@ -535,6 +582,23 @@ struct RadarrMovieDetailSheet: View {
         if let registeredMovieID { return registeredMovieID }
         guard let id = movie.libraryId, id > 0 else { return nil }
         return id
+    }
+
+    private func deleteVideo(_ file: RadarrApi.VideoFile) {
+        guard !isDeletingMovie, file.movieId == removableMovieID else { return }
+        isDeletingMovie = true
+        Task { @MainActor in
+            defer { isDeletingMovie = false }
+            do {
+                try await RadarrApi.shared.deleteVideoFile(file)
+                videoFiles.removeAll { $0.id == file.id }
+                AppHaptics.success()
+            } catch {
+                errorMessage = FriendlyError.message(for: error)
+                showErrorToast = true
+                AppHaptics.error()
+            }
+        }
     }
 
     private func removeMovie(deleteFiles: Bool, addImportExclusion: Bool) {

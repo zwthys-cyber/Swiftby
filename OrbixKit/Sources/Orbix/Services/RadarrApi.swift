@@ -230,6 +230,25 @@ actor RadarrApi {
         return id
     }
 
+    struct VideoFile: Decodable {
+        let id: Int
+        let movieId: Int
+        let relativePath: String
+    }
+
+    func videoFiles(movieId: Int) async throws -> [VideoFile] {
+        let data = try await request("moviefile", query: [
+            URLQueryItem(name: "movieId", value: String(movieId))
+        ])
+        return try JSONDecoder().decode([VideoFile].self, from: data)
+            .filter { $0.movieId == movieId && $0.id > 0 }
+    }
+
+    func deleteVideoFile(_ file: VideoFile) async throws {
+        _ = try await request("moviefile/\(file.id)", method: "DELETE", timeout: 60)
+        await MainActor.run { StorageRefreshCoordinator.shared.schedule(deleteFiles: true) }
+    }
+
     /// The default removes only the record. File deletion is always an explicit opt-in.
     func deleteMovie(id: Int, deleteFiles: Bool = false, addImportExclusion: Bool = false) async throws {
         guard id > 0 else { throw URLError(.badURL) }

@@ -1,0 +1,27 @@
+#!/bin/sh
+set -eu
+: "${AMULE_PASSWORD:?}" "${ED2K_TOKEN:?}"
+mkdir -p /state/amule /media/downloads/ed2k/incoming /media/downloads/ed2k/temporary
+if [ ! -f /state/amule/amule.conf ]; then
+    password_hash=$(printf '%s' "$AMULE_PASSWORD" | md5sum | cut -d ' ' -f1)
+    cat > /state/amule/amule.conf <<CONF
+[eMule]
+IncomingDir=/media/downloads/ed2k/incoming
+TempDir=/media/downloads/ed2k/temporary
+Port=4662
+UDPPort=4672
+Autoconnect=1
+ConnectToKad=1
+ConnectToED2K=1
+[ExternalConnect]
+AcceptExternalConnections=1
+ECAddress=127.0.0.1
+ECPort=4712
+ECPassword=$password_hash
+[UserEvents/DownloadCompleted]
+CoreEnabled=1
+CoreCommand=/app/complete %HASH "%FILE"
+CONF
+fi
+amuled --config-dir=/state/amule &
+exec python3 /app/server.py

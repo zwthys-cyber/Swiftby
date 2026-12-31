@@ -8,6 +8,7 @@ struct TorrentListView: View {
     @State private var globalDlSpeed: Int64 = 0
     @State private var globalUpSpeed: Int64 = 0
     @State private var showAddTorrent = false
+    @State private var showED2K = false
     @State private var isLoading = true
     /// Completed hashes from the previous poll; nil until the first load seeds it.
     @State private var knownCompletedHashes: Set<String>?
@@ -126,6 +127,7 @@ struct TorrentListView: View {
                 }
             }
         }
+        .sheet(isPresented: $showED2K) { ED2KDownloadsView(movieID: nil) }
         .sheet(isPresented: $showAddTorrent) {
             AddTorrentView()
         }
@@ -435,8 +437,13 @@ struct TorrentListView: View {
         }
         ToolbarItem(placement: .primaryAction) {
             if !isEditing {
-                Button {
-                    showAddTorrent = true
+                Menu {
+                    Button { showAddTorrent = true } label: {
+                        Label { Text(OrbixStrings.navAddTorrent) } icon: { Image(systemName: "link") }
+                    }
+                    Button { showED2K = true } label: {
+                        Label("ED2K 下载", systemImage: "arrow.down.circle")
+                    }
                 } label: {
                     Image(systemName: "plus")
                 }

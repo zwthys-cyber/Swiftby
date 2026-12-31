@@ -1,0 +1,21 @@
+services:
+  swiftby-ed2k:
+    build: .
+    init: true
+    restart: unless-stopped
+    user: "${MEDIA_UID:?}:${MEDIA_GID:?}"
+    environment:
+      AMULE_PASSWORD: "${AMULE_PASSWORD:?}"
+      ED2K_TOKEN: "${ED2K_TOKEN:?}"
+      RADARR_URL: "${RADARR_URL:?}"
+    ports:
+      - "127.0.0.1:8788:8788"
+    volumes:
+      - "${ED2K_STATE:?}:/state:Z"
+      - /srv/media:/media
+      - /opt/media-download/radarr:/radarr:ro
+    networks: [media]
+networks:
+  media:
+    external: true
+    name: "${MEDIA_NETWORK:?}"
