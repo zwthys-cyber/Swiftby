@@ -854,7 +854,7 @@
 				E1240A272FEA4F69004E6588 /* XCRemoteSwiftPackageReference "StatefulMacro" */,
 				E12CDBBD2FFB592A00828742 /* XCRemoteSwiftPackageReference "CollectionVGrid" */,
 				E16C08F5305A385900895062 /* XCRemoteSwiftPackageReference "CollectionHStack" */,
-				E17E76BC30A0F39F00DE148E /* XCRemoteSwiftPackageReference "MediaAccessibilityKit" */,
+				E17E76BC30A0F39F00DE148E /* XCLocalSwiftPackageReference "MediaAccessibilityKit" */,
 			);
 			productRefGroup = 5377CBF2263B596A003A4E83 /* Products */;
 			projectDirPath = "";
@@ -1501,6 +1501,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = OrbixKit;
 		};
+		E17E76BC30A0F39F00DE148E /* XCLocalSwiftPackageReference "MediaAccessibilityKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Vendor/MediaAccessibilityKit;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -1638,14 +1642,6 @@
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 1.1.0;
-			};
-		};
-		E17E76BC30A0F39F00DE148E /* XCRemoteSwiftPackageReference "MediaAccessibilityKit" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/LePips/MediaAccessibilityKit";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 0.4.0;
 			};
 		};
 		E19005010000000000000005 /* XCRemoteSwiftPackageReference "MPVUI" */ = {
@@ -1993,7 +1989,7 @@
 		};
 		E18F9AFB30A0F3F4005C2EA3 /* MediaAccessibilityKit */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = E17E76BC30A0F39F00DE148E /* XCRemoteSwiftPackageReference "MediaAccessibilityKit" */;
+			package = E17E76BC30A0F39F00DE148E /* XCLocalSwiftPackageReference "MediaAccessibilityKit" */;
 			productName = MediaAccessibilityKit;
 		};
 		E19005010000000000000003 /* MPVUI */ = {

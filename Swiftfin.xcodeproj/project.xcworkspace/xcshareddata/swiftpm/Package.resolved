@@ -164,15 +164,6 @@
       }
     },
     {
-      "identity" : "mediaaccessibilitykit",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/LePips/MediaAccessibilityKit",
-      "state" : {
-        "revision" : "afb0f472fa98b5abf5861bed243c5cda7909b927",
-        "version" : "0.4.0"
-      }
-    },
-    {
       "identity" : "mpvui",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/LePips/MPVUI",
