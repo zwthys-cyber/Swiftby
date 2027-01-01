@@ -84,12 +84,11 @@ jobs:
   test_build:
     name: Build for TestFlight
     needs: resolve_platform
-    runs-on: xcode-27
+    runs-on: macos-26
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.resolve_platform.outputs.matrix) }}
     env:
-      XCODE_VERSION: "27.1"
       FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: "120"
       FASTLANE_XCODEBUILD_SETTINGS_RETRIES: "2"
       PLATFORM: ${{ matrix.platform }}
@@ -129,7 +128,9 @@ jobs:
         run: |
           set -euo pipefail
           xcode_version="$(printf '%s' "$PAYLOAD_XCODE_VERSION" | tr -d '\r\n')"
-          echo "version=${xcode_version:-$XCODE_VERSION}" >> "$GITHUB_OUTPUT"
+          default_version="$(xcodebuild -version | awk '/^Xcode / { print $2 }')"
+          echo "version=${xcode_version:-$default_version}" >> "$GITHUB_OUTPUT"
+          echo "override=$xcode_version" >> "$GITHUB_OUTPUT"
 
       - name: Restore Swift packages
         id: swift-packages
@@ -219,7 +220,7 @@ jobs:
       - name: Build for TestFlight
         env:
           AUTO_CHANGELOG: ${{ steps.changelog.outputs.changelog }}
-          RESOLVED_XCODE_VERSION: ${{ steps.xcode.outputs.version }}
+          XCODE_VERSION_OVERRIDE: ${{ steps.xcode.outputs.override }}
           SKIP_UPLOAD: ${{ github.event_name == 'schedule' && github.event.schedule != '0 17 1 * *' }}
         run: |
           set -euo pipefail
@@ -244,14 +245,13 @@ jobs:
           payload_build="$(clean "$PAYLOAD_BUILD")"
           payload_version="$(clean "$PAYLOAD_VERSION")"
 
-          resolved_xcode_version="$(clean "$RESOLVED_XCODE_VERSION")"
+          xcode_version_override="$(clean "$XCODE_VERSION_OVERRIDE")"
 
           require_non_empty "$key_id" "FL_KEY_ID"
           require_non_empty "$issuer_id" "FL_ISSUER_ID"
           require_non_empty "$(clean "$FL_KEY_CONTENTS")" "FL_KEY_CONTENTS"
           require_non_empty "$code_sign_base64" "FL_CODE_SIGN_BASE64"
           require_non_empty "$profile_name_base64" "FL_PROFILE_NAME_BASE64"
-          require_non_empty "$resolved_xcode_version" "XCODE_VERSION"
           require_non_empty "$SCHEME" "SCHEME"
 
           changelog_file="$(mktemp)"
@@ -262,11 +262,14 @@ jobs:
             "issuerID:$issuer_id"
             "codeSign64:$code_sign_base64"
             "profileName64:$profile_name_base64"
-            "xcodeVersion:$resolved_xcode_version"
             "changelogFile:$changelog_file"
             "scheme:$SCHEME"
             "skipUpload:$SKIP_UPLOAD"
           )
+
+          if [ -n "$xcode_version_override" ]; then
+            args+=("xcodeVersion:$xcode_version_override")
+          fi
 
           if [ -n "$payload_build" ]; then
             args+=("build:$payload_build")
