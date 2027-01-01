@@ -11,7 +11,7 @@ import Foundation
 import SwiftUI
 
 #if compiler(<6.4)
-typealias ContentBuilder = ViewBuilder
+public typealias ContentBuilder = ViewBuilder
 #endif
 
 extension View {
