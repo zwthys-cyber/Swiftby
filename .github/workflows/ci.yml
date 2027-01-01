@@ -94,7 +94,7 @@ jobs:
           test "$(plutil -extract CFBundleDisplayName raw "$app/Info.plist")" = Swiftby
           test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = "$VERSION"
           test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = "$BUILD"
-          xcrun lipo -verify_arch arm64 "$app/Swiftfin"
+          xcrun lipo "$app/Swiftfin" -verify_arch arm64
           zip -qry Swiftby-Orbix.ipa Payload
           unzip -tq Swiftby-Orbix.ipa
           shasum -a 256 Swiftby-Orbix.ipa > SHA256SUMS
