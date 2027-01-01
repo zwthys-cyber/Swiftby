@@ -37,7 +37,7 @@ final class FilterViewModel: ViewModel {
     }
 
     let libraryItemTypes: [BaseItemKind]
-    private let parent: any LibraryParent?
+    private let parent: (any LibraryParent)?
 
     /// Filters excluded from selection and reset.
     let staticFilters: ItemFilterCollection
@@ -82,7 +82,7 @@ final class FilterViewModel: ViewModel {
     }
 
     init(
-        parent: any LibraryParent? = nil,
+        parent: (any LibraryParent)? = nil,
         currentFilters: ItemFilterCollection = .default,
         staticFilters: ItemFilterCollection = .default
     ) {

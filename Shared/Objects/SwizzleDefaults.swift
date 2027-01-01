@@ -13,7 +13,7 @@ enum SwizzleDefaults {
 
     private static let overrides = Mutex<[String: any Sendable]>([:])
 
-    private static func set(_ override: any Sendable?, for key: String) {
+    private static func set(_ override: (any Sendable)?, for key: String) {
         _ = swizzle
 
         overrides.withLock { overrides in
@@ -41,7 +41,7 @@ enum SwizzleDefaults {
         set(nil, for: key)
     }
 
-    fileprivate static func resolve(_ key: String) -> any Sendable? {
+    fileprivate static func resolve(_ key: String) -> (any Sendable)? {
         overrides.withLock { overrides in
             overrides[key]
         }

@@ -35,7 +35,7 @@ struct PosterGroup<Library: PagingLibrary>: ContentGroup where Library.Element: 
     init(
         id: String = UUID().uuidString,
         library: Library,
-        title: any Displayable? = nil,
+        title: (any Displayable)? = nil,
         posterDisplayType: PosterDisplayType = .portrait,
         posterSize: PosterDisplayType.Size = .small,
         environment: Environment = .default

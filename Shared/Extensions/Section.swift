@@ -29,7 +29,7 @@ extension Section where Parent == Text, Footer == Text, Content: View {
 @MainActor
 func Section(
     _ title: String,
-    footer: any Displayable? = nil,
+    footer: (any Displayable)? = nil,
     @ContentBuilder content: @escaping () -> some View,
     @LabeledContentBuilder learnMore: @escaping () -> AnyView
 ) -> some View {

@@ -48,7 +48,7 @@ extension ListTitleSection {
 
     init(
         _ title: some Displayable,
-        description: any Displayable? = nil,
+        description: (any Displayable)? = nil,
         learnMoreAction: (() -> Void)? = nil
     ) {
         self.init(
@@ -126,7 +126,7 @@ extension InsetGroupedListHeader {
 
     init(
         _ title: some Displayable,
-        description: any Displayable? = nil,
+        description: (any Displayable)? = nil,
         learnMoreAction: (() -> Void)? = nil,
         @ContentBuilder content: () -> Content = { EmptyView() }
     ) {

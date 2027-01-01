@@ -26,13 +26,13 @@ struct PosterAccessibility {
         self.init(labels: [label], values: [value])
     }
 
-    init(labels: [any Displayable?], values: [any Displayable?] = []) {
+    init(labels: [(any Displayable)?], values: [(any Displayable)?] = []) {
         let labels = Self.normalized(labels)
         self.labelComponents = labels.isEmpty ? [Text(L10n.unknown)] : labels
         self.value = Self.normalized(values).joined(separator: Text(verbatim: ", ")) ?? Text(verbatim: "")
     }
 
-    private static func normalized(_ components: [any Displayable?]) -> [Text] {
+    private static func normalized(_ components: [(any Displayable)?]) -> [Text] {
         var labels: [Text] = []
         for case let component? in components {
             let text = component.displayText

@@ -35,7 +35,7 @@ struct MediaPlaybackPreferences {
         let defaultAudio = audioStreams.first(property: \.index, equalTo: source.defaultAudioStreamIndex)
 
         // Wait for the server's language choice when its default audio index is not available yet.
-        let preferredAudio = defaultAudio.flatMap { preferredAudio(in: audioStreams, default: $0) }
+        let preferredAudio = defaultAudio.flatMap { self.preferredAudio(in: audioStreams, default: $0) }
         let audioIndex = explicitAudio ?? preferredAudio?.index ?? source.defaultAudioStreamIndex
         let audioLanguage = audioStreams.first(property: \.index, equalTo: audioIndex)?.language
 

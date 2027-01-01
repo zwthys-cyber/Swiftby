@@ -236,13 +236,13 @@ extension VideoPlayer {
             }
         }
 
-        var selectedSupplement: any VideoPlayerSupplement? {
+        var selectedSupplement: (any VideoPlayerSupplement)? {
             guard let selectedSupplementID else { return nil }
 
             return supplements.first { $0.id == selectedSupplementID }
         }
 
-        private(set) var guestSupplement: any VideoPlayerSupplement?
+        private(set) var guestSupplement: (any VideoPlayerSupplement)?
 
         var supplements: [any VideoPlayerSupplement] {
             if let guestSupplement {
@@ -262,7 +262,7 @@ extension VideoPlayer {
             return selected
         }
 
-        var singleSupplement: any VideoPlayerSupplement? {
+        var singleSupplement: (any VideoPlayerSupplement)? {
             let supplements = supplements
 
             return supplements.count == 1 ? supplements.first : nil
@@ -421,7 +421,7 @@ extension VideoPlayer {
 
         #if os(iOS)
         var showsSubtitleSearch = false
-        var panHandlingAction: any _PanHandlingAction?
+        var panHandlingAction: (any _PanHandlingAction)?
         @ObservationIgnored var panRoute: PlayerPanPolicy.Route?
         let levelFeedback = PlayerLevelFeedback()
         var didSwipe: Bool = false

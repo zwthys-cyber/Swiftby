@@ -99,7 +99,7 @@ extension ListRowMenu where Subtitle == Text {
 
     init(
         _ title: some Displayable,
-        subtitle: any Displayable? = nil,
+        subtitle: (any Displayable)? = nil,
         @ContentBuilder content: @escaping () -> Content
     ) {
         self.title = title.displayText
