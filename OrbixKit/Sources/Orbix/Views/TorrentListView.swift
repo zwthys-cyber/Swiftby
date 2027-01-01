@@ -127,7 +127,7 @@ struct TorrentListView: View {
                 }
             }
         }
-        .sheet(isPresented: $showED2K) { ED2KDownloadsView(movieID: nil) }
+        .sheet(isPresented: $showED2K) { ED2KDownloadsView() }
         .sheet(isPresented: $showAddTorrent) {
             AddTorrentView()
         }

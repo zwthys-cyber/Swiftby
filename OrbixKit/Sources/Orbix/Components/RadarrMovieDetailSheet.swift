@@ -23,7 +23,6 @@ struct RadarrMovieDetailSheet: View {
     @State private var releaseSearchTask: Task<Void, Never>?
     @State private var searchPhase: MovieReleaseSearch.Phase = .registering
     @State private var isLoadingDefaults = true
-    @State private var showED2K = false
     @State private var showDeleteMovie = false
     @State private var isDeletingMovie = false
     @State private var videoFiles: [RadarrApi.VideoFile] = []
@@ -69,14 +68,6 @@ struct RadarrMovieDetailSheet: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                if removableMovieID != nil {
-                    Section {
-                        Button { showED2K = true } label: {
-                            Label("ED2K 下载", systemImage: "arrow.down.circle")
-                        }
-                    }
-                }
-
                 releasesSection
 
                 if let overview = movie.overview, !overview.isEmpty {
@@ -113,11 +104,6 @@ struct RadarrMovieDetailSheet: View {
             .listStyle(.insetGrouped)
             .navigationTitle(movie.title)
             .navigationBarTitleDisplayMode(.inline)
-        }
-        .sheet(isPresented: $showED2K) {
-            if let movieID = removableMovieID {
-                ED2KDownloadsView(movieID: movieID, tmdbID: movie.tmdbId)
-            }
         }
         .sheet(isPresented: $showDeleteMovie) {
             RadarrDeleteMovieSheet(title: movie.title) { deleteFiles, exclude in

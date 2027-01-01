@@ -82,14 +82,27 @@ def destination_directory(movie_id, tmdb_id):
     return directory
 
 
+def standalone_path(job):
+    name = job["name"]
+    library = MOVIES / "ED2K"
+    folder = library / job["id"]
+    if (not HASH.fullmatch(job["id"]) or Path(name).name != name
+            or folder.resolve() != folder):
+        raise ValueError("下载目录或文件名无效")
+    return folder / name
+
+
 def import_file(job, marker):
     raw_path = marker.read_text().rstrip("\n")
     source = Path(raw_path).resolve()
     if source.parent != INCOMING or source.suffix.lower() not in VIDEO:
         raise ValueError("下载完成路径无效")
-    directory = destination_directory(job["movieId"], job["tmdbId"])
-    directory.mkdir(parents=True, exist_ok=True)
-    destination = directory / (job["id"] + source.suffix.lower())
+    movie_id = job.get("movieId")
+    if movie_id is None:
+        destination = standalone_path(job)
+    else:
+        destination = destination_directory(movie_id, job["tmdbId"]) / (job["id"] + source.suffix.lower())
+    destination.parent.mkdir(parents=True, exist_ok=True)
     if not job.get("linked"):
         if not source.is_file() or source.stat().st_size != job["size"]:
             raise ValueError("完成文件大小不匹配")
@@ -100,10 +113,10 @@ def import_file(job, marker):
                 raise ValueError("入库目标已存在")
         job["linked"] = True
         save(job)
-    listed = radarr(f'moviefile?movieId={job["movieId"]}')
-    if any(item["relativePath"] == destination.name for item in listed):
+    listed = radarr(f"moviefile?movieId={movie_id}") if movie_id is not None else []
+    if movie_id is None or any(item["relativePath"] == destination.name for item in listed):
         source.unlink(missing_ok=True)
-        job["status"] = "已入库"
+        job["status"] = "下载完成，可在媒体库播放" if movie_id is None else "已入库"
         job["progress"] = 100
         save(job)
         marker.unlink(missing_ok=True)
@@ -147,7 +160,7 @@ def update():
             progress = download_metrics(downloads)
             with LOCK:
                 for job in jobs():
-                    if job["status"] == "已入库":
+                    if job["status"] in ("已入库", "下载完成，可在媒体库播放"):
                         continue
                     marker = STATE / (job["id"] + ".done")
                     try:
@@ -182,7 +195,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def dispatch(self, submit):
+    def dispatch(self, method):
         if not hmac.compare_digest(self.headers.get("Authorization", "").encode(), ("Bearer " + TOKEN).encode()):
             self.reply(401, "访问令牌无效")
             return
@@ -194,31 +207,50 @@ class Handler(BaseHTTPRequestHandler):
             values = parse_qs(target.query)
             movie_id = int(values["movieId"][0]) if "movieId" in values else None
             with LOCK:
-                if not submit:
-                    self.reply(200, [
-                        {key: job.get(key) for key in (
+                if method == "GET":
+                    entries = []
+                    for job in jobs():
+                        if movie_id is not None and job.get("movieId") != movie_id:
+                            continue
+                        entry = {key: job.get(key) for key in (
                             "id", "name", "status", "progress", "speedBytesPerSecond", "etaSeconds"
                         )}
-                        for job in jobs() if movie_id is None or job["movieId"] == movie_id
-                    ])
+                        entry["canDelete"] = job.get("movieId") is None and job["status"] == "下载完成，可在媒体库播放"
+                        entries.append(entry)
+                    self.reply(200, entries)
+                    return
+                if method == "DELETE":
+                    identifier = values.get("id", [""])[0]
+                    if not HASH.fullmatch(identifier):
+                        raise ValueError("下载 ID 无效")
+                    record = STATE / (identifier + ".json")
+                    if not record.exists():
+                        self.reply(404, "下载记录不存在")
+                        return
+                    job = json.loads(record.read_text())
+                    if job.get("movieId") is not None or job["status"] != "下载完成，可在媒体库播放":
+                        self.reply(409, "该任务没有可删除的独立下载文件")
+                        return
+                    destination = standalone_path(job)
+                    destination.unlink(missing_ok=True)
+                    record.unlink()
+                    self.reply(200, {})
                     return
                 length = int(self.headers.get("Content-Length", 0))
-                if not movie_id or movie_id < 1 or not 0 < length <= 8192:
-                    raise ValueError("请选择电影并提供视频链接")
+                if not 0 < length <= 8192 or (movie_id is not None and movie_id < 1):
+                    raise ValueError("请提供 ED2K 视频链接")
                 submission = json.loads(self.rfile.read(length))
                 link = submission["link"]
-                tmdb_id = submission["tmdbId"]
-                if type(tmdb_id) is not int or tmdb_id < 1:
+                tmdb_id = submission.get("tmdbId")
+                if movie_id is not None and (type(tmdb_id) is not int or tmdb_id < 1):
                     raise ValueError("电影 ID 无效")
                 identifier, name, size = parse_link(link)
                 path = STATE / (identifier + ".json")
                 if path.exists():
-                    if (existing := json.loads(path.read_text()))["movieId"] != movie_id or existing["tmdbId"] != tmdb_id:
-                        self.reply(409, "该下载已关联其他电影")
-                        return
                     self.reply(200, {})
                     return
-                destination_directory(movie_id, tmdb_id)
+                if movie_id is not None:
+                    destination_directory(movie_id, tmdb_id)
                 result = mule("add " + link)
                 if not re.search(r"operation was successful|already in", result, re.IGNORECASE):
                     raise RuntimeError("aMule did not accept link")
@@ -232,10 +264,13 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(503, "下载服务暂不可用")
 
     def do_GET(self):
-        self.dispatch(False)
+        self.dispatch("GET")
 
     def do_POST(self):
-        self.dispatch(True)
+        self.dispatch("POST")
+
+    def do_DELETE(self):
+        self.dispatch("DELETE")
 
 
 if __name__ == "__main__":
